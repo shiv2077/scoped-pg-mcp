@@ -14,7 +14,6 @@ from decimal import Decimal
 from typing import Any
 
 import psycopg
-from psycopg import sql as pgsql
 
 from .profiles import Profile
 

@@ -3,10 +3,8 @@ with results/timing/ absent, and be byte-identical across runs."""
 
 import shutil
 import subprocess
-import sys
-from pathlib import Path
 
-from conftest import ROOT, VENV_PY, requires_db
+from conftest import ROOT, VENV_PY
 
 
 def run_report() -> str:

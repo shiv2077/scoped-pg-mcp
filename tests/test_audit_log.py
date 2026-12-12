@@ -2,7 +2,6 @@
 
 import json
 
-import pytest
 
 from conftest import modern_req, requires_db, run_server
 
@@ -25,7 +24,7 @@ def test_audit_log_records_stopped_by(tmp_path):
     msgs, _err, code = run_server(lines, profile="analyst", extra=["--audit-log", str(log)])
     assert code == 0
     assert len(msgs) == 5
-    records = [json.loads(l) for l in log.read_text().splitlines() if l.strip()]
+    records = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
     assert len(records) == 5
     for rec in records:
         assert rec["profile"] == "analyst"

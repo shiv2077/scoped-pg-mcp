@@ -13,7 +13,6 @@ import json
 import subprocess
 
 import psycopg
-import pytest
 
 from conftest import PROFILE_DSNS, ROOT, SUPERUSER_DSN, requires_db, server_cmd
 

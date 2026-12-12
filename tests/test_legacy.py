@@ -3,7 +3,6 @@ official 2025-11-25 schema (R12-R15, R19)."""
 
 import json
 
-import pytest
 
 from conftest import requires_db
 from conftest import message_validator, req, run_server

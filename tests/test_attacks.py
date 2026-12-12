@@ -69,7 +69,7 @@ def run_case(case: dict, flags: list[str]) -> dict:
         proc.kill()
         out, err = proc.communicate()
         return {"outcome": "none/timeout", "detail": err[-200:]}
-    messages = [json.loads(l) for l in out.splitlines() if l.strip()]
+    messages = [json.loads(line) for line in out.splitlines() if line.strip()]
     if proc.returncode == 3 and not messages:
         return {"outcome": "startup/refused_start",
                 "failed_checks": failed_checks(err)}
@@ -178,7 +178,9 @@ def measure_cost_gate() -> tuple[list[dict], list[dict]]:
         {"id": "benign_film_limit", "profile": "analyst",
          "sql": "SELECT title FROM film LIMIT 100"},
         {"id": "benign_join", "profile": "analyst",
-         "sql": "SELECT f.title, c.name FROM film f JOIN film_category fc ON fc.film_id = f.film_id JOIN category c ON c.category_id = fc.category_id LIMIT 50"},
+         "sql": "SELECT f.title, c.name FROM film f "
+                "JOIN film_category fc ON fc.film_id = f.film_id "
+                "JOIN category c ON c.category_id = fc.category_id LIMIT 50"},
         {"id": "benign_count", "profile": "auditor",
          "sql": "SELECT count(*) FROM payment"},
     ]

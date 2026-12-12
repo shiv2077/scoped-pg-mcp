@@ -2,8 +2,6 @@
 initialize against legacy-only stub servers (R18)."""
 
 import os
-import sys
-from pathlib import Path
 
 import pytest
 

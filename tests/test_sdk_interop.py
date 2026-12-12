@@ -10,7 +10,6 @@ import importlib.metadata
 import json
 import os
 
-import pytest
 
 from conftest import PROFILE_DSNS, ROOT, VENV_PY, requires_db
 
@@ -33,7 +32,7 @@ def _run(coro):
 
 
 def test_sdk_default_interop():
-    from mcp import ClientSession, StdioServerParameters, stdio_client
+    from mcp import ClientSession, stdio_client
 
     async def main():
         async with stdio_client(_server_params()) as (read, write):

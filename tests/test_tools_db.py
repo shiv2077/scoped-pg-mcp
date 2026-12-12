@@ -3,7 +3,6 @@ cost gate, connection per call, hidden tools, and caps."""
 
 import json
 
-import pytest
 
 from conftest import modern_req, requires_db, run_server
 
