@@ -27,7 +27,7 @@ flowchart LR
     H --> I[cost gate: EXPLAIN total cost]
     I --> J[driver: prepare=True single statement]
     J --> K[Postgres role grants + read-only txn + timeout]
-    K --> L[result caps: rows, 256 KiB, DISCARD ALL]
+    K --> L[result caps: rows, 256 KiB]
     L --> A
 ```
 

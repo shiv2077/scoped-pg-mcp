@@ -1,11 +1,13 @@
-"""Database connections, the fail-closed privilege audit, and (in later
-steps) read-only query execution with caps and error normalization.
+"""Database connections, the fail-closed privilege audit, and read-only
+query execution with caps and error normalization.
 """
 
 from __future__ import annotations
 
 import json
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -309,48 +311,24 @@ class QueryOutcome:
     row_count: int = 0
     truncated: bool = False
     elapsed_ms: int = 0
-    plan_cost: float | None = None
-    plan_rows: int | None = None
-    plan_node: str | None = None
 
 
-@dataclass
-class DbSession:
-    """One connection per server process. Every tool call runs in its own
-    transaction; DISCARD ALL runs after each call so no session state
-    carries over (ADR-013)."""
-
-    dsn: str
-    _conn: psycopg.Connection | None = None
-
-    def connect(self) -> psycopg.Connection:
-        if self._conn is None or self._conn.closed:
-            self._conn = psycopg.connect(self.dsn)
-        return self._conn
-
-    def reset(self) -> None:
-        conn = self.connect()
-        if conn.closed:
-            return
-        try:
-            conn.rollback()
-        except psycopg.Error:
-            pass
-        try:
-            conn.execute("DISCARD ALL")
-        except psycopg.Error:
-            self._conn = None
-
-    def close(self) -> None:
-        if self._conn is not None and not self._conn.closed:
-            self._conn.close()
-        self._conn = None
+@contextmanager
+def call_connection(dsn: str) -> Iterator[psycopg.Connection]:
+    """A fresh connection for one tool call, closed afterwards. Nothing a
+    call sets on its session can reach the next call (ADR-013)."""
+    conn = psycopg.connect(dsn)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
-def explain_plan(session: DbSession, sql_text: str, prepared: bool = True) -> tuple[dict, float, int, str]:
+def explain_plan(
+    conn: psycopg.Connection, sql_text: str, prepared: bool = True
+) -> tuple[dict, float, int, str]:
     """Run EXPLAIN (FORMAT JSON) without ANALYZE. prepare=True keeps the
     driver-level single-statement enforcement for this path too."""
-    conn = session.connect()
     with conn.transaction():
         cur = conn.execute("EXPLAIN (FORMAT JSON) " + sql_text, prepare=prepared)
         plan_doc = cur.fetchone()[0]
@@ -358,13 +336,14 @@ def explain_plan(session: DbSession, sql_text: str, prepared: bool = True) -> tu
     return plan_doc, float(plan["Total Cost"]), int(plan["Plan Rows"]), str(plan["Node Type"])
 
 
-def run_query(session: DbSession, sql_text: str, max_rows: int, prepared: bool = True) -> QueryOutcome:
+def run_query(
+    conn: psycopg.Connection, sql_text: str, max_rows: int, prepared: bool = True
+) -> QueryOutcome:
     """Execute one read-only statement. With prepared=True the driver
     rejects multi-statement strings even when the pre-filter is off
     (ADR-010); prepared=False is the ablation flag for the attack suite
     only. Fetches max_rows + 1 to detect truncation."""
     outcome = QueryOutcome()
-    conn = session.connect()
     start = time.perf_counter()
     with conn.transaction():
         cur = conn.execute(sql_text, prepare=prepared)

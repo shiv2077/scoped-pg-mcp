@@ -32,7 +32,7 @@ class AuditLog:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scoped_pg_mcp")
-    parser.add_argument("--profile", required=True, choices=["reader", "analyst", "auditor"])
+    parser.add_argument("--profile", required=True, choices=sorted(PROFILES))
     parser.add_argument("--no-sqlguard", action="store_true")
     # Ablation flags for the attack suite only. Never use these in production.
     parser.add_argument("--no-cost-gate", action="store_true")
@@ -77,7 +77,6 @@ def main(argv: list[str] | None = None) -> int:
         if response is not None:
             out.write(response + "\n")
             out.flush()
-    ctx.session.close()
     return 0
 
 

@@ -1,0 +1,9 @@
+{
+  "calls": 500,
+  "median_ms": {
+    "fresh_connection": 7.5,
+    "shared_connection": 0.11,
+    "shared_connection_discard_all": 0.28
+  },
+  "query": "SELECT title FROM film LIMIT 3"
+}

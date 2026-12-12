@@ -3,15 +3,14 @@
 Each tool has a Pydantic input model; inputSchema is generated with
 model_json_schema() (ADR-008). Validation failures become isError results
 (R10), never protocol errors. Every tool call runs in its own read-only
-transaction and the session is reset afterwards (ADR-013).
+transaction on its own connection (ADR-013).
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
-import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable
 
 import psycopg
@@ -48,13 +47,6 @@ class ToolContext:
     use_cost_gate: bool = True
     use_driver_single_statement: bool = True
     audit_sink: Callable[[dict[str, Any]], None] | None = None
-    _session: db.DbSession | None = field(default=None, repr=False)
-
-    @property
-    def session(self) -> db.DbSession:
-        if self._session is None:
-            self._session = db.DbSession(dsn=self.dsn)
-        return self._session
 
 
 class ListTablesInput(BaseModel):
@@ -140,10 +132,9 @@ def _handle_plan_error(exc: Exception, sql_text: str, prepared: bool = True) -> 
 
 
 def tool_list_tables(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolResult:
-    session = ctx.session
     try:
-        with session.connect().transaction():
-            rows = session.connect().execute(
+        with db.call_connection(ctx.dsn) as conn:
+            rows = conn.execute(
                 """
                 SELECT c.relname,
                        GREATEST(c.reltuples, 0)::bigint AS approx_rows
@@ -163,8 +154,6 @@ def tool_list_tables(ctx: ToolContext, args: dict[str, Any], revision: str) -> T
             ).fetchall()
     except psycopg.Error as exc:
         return _handle_exec_error(exc, "", prepared=True)
-    finally:
-        session.reset()
     payload = {"tables": [{"name": r[0], "approx_rows": int(r[1])} for r in rows]}
     result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
                         stage="execute", mechanism="allowed")
@@ -174,7 +163,6 @@ def tool_list_tables(ctx: ToolContext, args: dict[str, Any], revision: str) -> T
 
 def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolResult:
     table = args["table"]
-    session = ctx.session
     if not TABLE_NAME_RE.match(table):
         return ToolResult(
             payload={"error": "relation does not exist or access is denied", "sqlstate": "42P01",
@@ -183,8 +171,8 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
             sqlstate="42P01",
         )
     try:
-        with session.connect().transaction():
-            rows = session.connect().execute(
+        with db.call_connection(ctx.dsn) as conn:
+            rows = conn.execute(
                 """
                 SELECT a.attname, format_type(a.atttypid, a.atttypmod) AS type,
                        NOT a.attnotnull AS nullable,
@@ -205,8 +193,6 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
             ).fetchall()
     except psycopg.Error as exc:
         return _handle_exec_error(exc, "", prepared=True)
-    finally:
-        session.reset()
     if not rows:
         # Same message as a nonexistent table: no existence oracle.
         return ToolResult(
@@ -235,56 +221,55 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
     if rejected is not None:
         _audit(ctx, rejected, "query", revision)
         return rejected
-    session = ctx.session
     prepared = ctx.use_driver_single_statement
-    # Cost gate: estimate before executing (ADR-011).
-    if ctx.use_cost_gate:
-        try:
-            _plan, cost, est_rows, node = db.explain_plan(
-                session, sql_text, prepared=prepared)
-        except psycopg.Error as exc:
-            result = _handle_plan_error(exc, sql_text, prepared)
-            session.reset()
-            _audit(ctx, result, "query", revision)
-            return result
-        if cost > ctx.profile.max_plan_cost:
-            result = ToolResult(
-                payload={
-                    "error": "estimated plan cost exceeds profile limit",
-                    "estimated_cost": cost,
-                    "estimated_rows": est_rows,
-                    "top_node": node,
-                    "max_plan_cost": ctx.profile.max_plan_cost,
-                    "stopped_by": "cost_gate",
-                    "stage": "cost_gate",
-                    "mechanism": "over_cap",
-                },
-                is_error=True, stopped_by="cost_gate", stage="cost_gate", mechanism="over_cap",
-                sql_text=sql_text,
-            )
-            session.reset()
-            _audit(ctx, result, "query", revision)
-            return result
+    cost: float | None = None
+    stage_error = _handle_exec_error
     try:
-        outcome = db.run_query(session, sql_text, max_rows, prepared=prepared)
+        with db.call_connection(ctx.dsn) as conn:
+            # Cost gate: estimate before executing (ADR-011).
+            if ctx.use_cost_gate:
+                stage_error = _handle_plan_error
+                _plan, cost, est_rows, node = db.explain_plan(conn, sql_text, prepared=prepared)
+                if cost > ctx.profile.max_plan_cost:
+                    return _over_cap(ctx, sql_text, cost, est_rows, node, revision)
+            stage_error = _handle_exec_error
+            outcome = db.run_query(conn, sql_text, max_rows, prepared=prepared)
     except psycopg.Error as exc:
-        result = _handle_exec_error(exc, sql_text, prepared)
+        result = stage_error(exc, sql_text, prepared)
         _audit(ctx, result, "query", revision)
         return result
-    finally:
-        session.reset()
     payload = {
         "columns": outcome.columns,
         "rows": outcome.rows,
         "row_count": outcome.row_count,
         "truncated": outcome.truncated,
         "elapsed_ms": outcome.elapsed_ms,
-        "plan_cost": outcome.plan_cost,
+        "plan_cost": cost,
     }
     result = ToolResult(
         payload={**payload, "stage": "execute", "mechanism": "allowed"},
         stage="execute", mechanism="allowed", row_count=outcome.row_count,
         truncated=outcome.truncated, elapsed_ms=outcome.elapsed_ms, sql_text=sql_text,
+    )
+    _audit(ctx, result, "query", revision)
+    return result
+
+
+def _over_cap(ctx: ToolContext, sql_text: str, cost: float, est_rows: int, node: str,
+              revision: str) -> ToolResult:
+    result = ToolResult(
+        payload={
+            "error": "estimated plan cost exceeds profile limit",
+            "estimated_cost": cost,
+            "estimated_rows": est_rows,
+            "top_node": node,
+            "max_plan_cost": ctx.profile.max_plan_cost,
+            "stopped_by": "cost_gate",
+            "stage": "cost_gate",
+            "mechanism": "over_cap",
+        },
+        is_error=True, stopped_by="cost_gate", stage="cost_gate", mechanism="over_cap",
+        sql_text=sql_text,
     )
     _audit(ctx, result, "query", revision)
     return result
@@ -296,18 +281,16 @@ def tool_explain(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolR
     if rejected is not None:
         _audit(ctx, rejected, "explain", revision)
         return rejected
-    session = ctx.session
     prepared = ctx.use_driver_single_statement
     try:
-        plan_doc, cost, est_rows, node = db.explain_plan(session, sql_text, prepared=prepared)
+        with db.call_connection(ctx.dsn) as conn:
+            plan_doc, cost, est_rows, node = db.explain_plan(conn, sql_text, prepared=prepared)
     except psycopg.Error as exc:
         # The EXPLAIN prefix is added by this tool, so a failure here is the
         # database parser/driver rejecting the composed statement.
         result = _handle_exec_error(exc, sql_text, prepared)
         _audit(ctx, result, "explain", revision)
         return result
-    finally:
-        session.reset()
     payload = {"plan": plan_doc, "top_node": node, "estimated_cost": cost, "estimated_rows": est_rows}
     result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
                         stage="execute", mechanism="allowed", sql_text=sql_text)

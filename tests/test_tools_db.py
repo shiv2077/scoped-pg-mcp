@@ -1,5 +1,5 @@
 """Tool-layer tests that need the database: guard, driver enforcement,
-cost gate, session reset, hidden tools, and caps."""
+cost gate, connection per call, hidden tools, and caps."""
 
 import json
 
@@ -133,6 +133,13 @@ def test_session_carryover_reset():
     p2 = json.loads(msgs[1]["result"]["content"][0]["text"])
     assert p1.get("error") is None or "error" not in p1
     assert p2["stopped_by"] == "postgres" and p2["sqlstate"] == "57014"
+
+
+def test_each_call_gets_its_own_connection():
+    line = {"name": "query", "arguments": {"sql": "SELECT pg_backend_pid()"}}
+    msgs, _err, _code = run_server([modern_req(i, "tools/call", line) for i in (1, 2, 3)])
+    pids = [m["result"]["structuredContent"]["rows"][0][0] for m in msgs]
+    assert len(set(pids)) == 3
 
 
 def test_row_cap_truncation():
