@@ -1,0 +1,54 @@
+"""Fail-closed startup privilege audit tests. All need the DB container."""
+
+import pytest
+import psycopg
+
+from conftest import PROFILE_DSNS, SUPERUSER_DSN, requires_db, run_server_env
+
+pytestmark = requires_db
+
+
+def start_exit(env_overrides: dict, profile: str = "analyst") -> tuple[int, str]:
+    _msgs, stderr, code = run_server_env(env_overrides, profile=profile)
+    return code, stderr
+
+
+def test_correct_profiles_start():
+    for profile, dsn in PROFILE_DSNS.items():
+        code, stderr = start_exit({f"SCOPED_PG_MCP_DSN_{profile.upper()}": dsn}, profile=profile)
+        assert code == 0, f"{profile}: {stderr}"
+
+
+def test_superuser_dsn_refused():
+    code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": SUPERUSER_DSN})
+    assert code == 3
+    assert "rolsuper" in stderr
+
+
+def test_extra_grant_refused():
+    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+        conn.execute("GRANT INSERT ON film TO scoped_analyst")
+    try:
+        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
+        assert code == 3
+        assert "INSERT on table film" in stderr
+    finally:
+        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+            conn.execute("REVOKE INSERT ON film FROM scoped_analyst")
+
+
+def test_readonly_off_refused():
+    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+        conn.execute("ALTER ROLE scoped_analyst SET default_transaction_read_only = off")
+    try:
+        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
+        assert code == 3
+        assert "default_transaction_read_only" in stderr
+    finally:
+        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+            conn.execute("ALTER ROLE scoped_analyst SET default_transaction_read_only = on")
+
+
+def test_missing_dsn_refused():
+    code, _stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": ""})
+    assert code == 3

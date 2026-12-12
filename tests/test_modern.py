@@ -3,7 +3,12 @@ validated against the official schema (R3-R11, R19)."""
 
 import json
 
+import pytest
+
+from conftest import requires_db
 from conftest import message_validator, modern_req, req, run_server
+
+pytestmark = requires_db
 
 validate = message_validator("2026-07-28")
 

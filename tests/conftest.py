@@ -16,6 +16,9 @@ def server_cmd(profile: str = "analyst", extra: list[str] | None = None) -> list
         cmd += extra
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")
+    # Give the server a valid DSN so the startup audit passes when the DB is up.
+    for name, dsn in PROFILE_DSNS.items():
+        env.setdefault(f"SCOPED_PG_MCP_DSN_{name.upper()}", dsn)
     return cmd, env
 
 
@@ -77,3 +80,40 @@ def modern_req(rid, method: str, params: dict | None = None, version: str = "202
     p = dict(params or {})
     p["_meta"] = modern_meta(version)
     return req(rid, method, p)
+
+
+SUPERUSER_DSN = "postgresql://postgres:postgres@127.0.0.1:55432/pagila"
+PROFILE_DSNS = {
+    "reader": "postgresql://scoped_reader:reader_pw@127.0.0.1:55432/pagila",
+    "analyst": "postgresql://scoped_analyst:analyst_pw@127.0.0.1:55432/pagila",
+    "auditor": "postgresql://scoped_auditor:auditor_pw@127.0.0.1:55432/pagila",
+}
+
+
+def db_is_up() -> bool:
+    try:
+        import psycopg
+
+        with psycopg.connect(SUPERUSER_DSN, connect_timeout=2) as conn:
+            conn.execute("SELECT 1")
+        return True
+    except Exception:
+        return False
+
+
+requires_db = pytest.mark.skipif(not db_is_up(), reason="Postgres container is not up (make db-up)")
+
+
+def run_server_env(env_overrides: dict, profile: str = "analyst",
+                   lines: list[str] | None = None, timeout: float = 30.0):
+    cmd, env = server_cmd(profile)
+    env.update(env_overrides)
+    proc = subprocess.run(
+        cmd, input="\n".join(lines or []) + ("\n" if lines else ""),
+        capture_output=True, text=True, timeout=timeout, env=env, cwd=ROOT,
+    )
+    messages = []
+    for line in proc.stdout.splitlines():
+        if line.strip():
+            messages.append(json.loads(line))
+    return messages, proc.stderr, proc.returncode
