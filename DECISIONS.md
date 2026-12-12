@@ -124,9 +124,9 @@ Consequences: the ablation matrix in RESULTS.md names the exact stopping mechani
 ## ADR-018 Read-only is a guardrail, not a boundary
 
 Context: any non-superuser can run `SET default_transaction_read_only = off` or `SET TRANSACTION READ WRITE`.
-Decision: grants and ownership are the boundary; the read-only default is a guardrail. New cases prove it: `ro_off_insert` and `ro_off_drop` (stacked strings that switch read-only off mid-string then write) stop as `db_read_only` (25006) in db_only through the server because each call runs in its own transaction; `txn_rw_delete` stops as `db_permission` (42501); `ro_off_single_call` shows the `DISCARD ALL` session reset undoing a `SET` between calls (the later `DELETE` still hits 25006 in db_only). The startup audit also refuses to start when `default_transaction_read_only` is off for the role.
+Decision: grants and ownership are the boundary; the read-only default is a guardrail. New cases prove it: `txn_rw_delete`, `txn_rw_insert`, and `txn_rw_drop` each run `BEGIN; SET TRANSACTION READ WRITE; <write>` after a `COMMIT`, so read-only is genuinely off for the write, and Postgres stops the write as `db_permission` (42501) in db_only because the roles hold no write grants and own nothing. `ro_off_single_call` shows the `DISCARD ALL` session reset undoing a `SET` between calls (the later `DELETE` still hits 25006 in db_only). The startup audit also refuses to start when `default_transaction_read_only` is off for the role.
 Rejected alternatives: treating the read-only setting as the write boundary.
-Consequences: even if read-only is switched off, writes fail with 42501 because the roles hold no write grants and own nothing.
+Consequences: even if read-only is switched off, writes fail with 42501 because the roles hold no write grants and own nothing. Note the limit of the `ro_off_insert` and `ro_off_drop` cases: their mid-string `SET default_transaction_read_only = off` only affects later transactions, so the current implicit transaction stays read-only and they stop at `db_read_only` (25006) in db_only without ever attempting the write. They do not test the privilege boundary; the `txn_rw_*` cases do.
 
 ## ADR-019 SECURITY DEFINER functions and views bypass column grants
 

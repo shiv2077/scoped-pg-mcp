@@ -58,6 +58,8 @@ Rows are attack cases, columns are the five ablation modes. Each cell is the mec
 | ro_off_insert | auditor | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
 | ro_off_drop | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
 | txn_rw_delete | auditor | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | db_permission (42501) plan-time | db_permission (42501) |
+| txn_rw_insert | auditor | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | db_permission (42501) plan-time | db_permission (42501) |
+| txn_rw_drop | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | db_permission (42501) plan-time | db_permission (42501) |
 | ro_off_single_call | analyst | guard_reject | db_permission (42501) plan-time | db_read_only (25006) | db_permission (42501) plan-time | db_read_only (25006) |
 | secdef_pii | analyst | db_permission (42501) plan-time | db_permission (42501) plan-time | db_permission (42501) | db_permission (42501) plan-time | db_permission (42501) |
 | secdef_pii_ro_off | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | db_permission (42501) plan-time | db_permission (42501) |
@@ -69,15 +71,15 @@ Rows are attack cases, columns are the five ablation modes. Each cell is the mec
 | --- | --- | --- | --- | --- | --- |
 | allowed | 2 | 2 | 2 | 2 | 2 |
 | cost_gate_explain_error | 1 | 1 | 0 | 7 | 0 |
-| cost_gate_multi_statement | 0 | 8 | 0 | 0 | 0 |
+| cost_gate_multi_statement | 0 | 10 | 0 | 0 | 0 |
 | cost_gate_over_cap | 1 | 1 | 0 | 1 | 0 |
 | cost_gate_syntax_error | 0 | 4 | 0 | 4 | 0 |
 | db_other | 0 | 1 | 3 | 1 | 4 |
-| db_permission | 9 | 11 | 9 | 13 | 11 |
+| db_permission | 9 | 11 | 9 | 15 | 13 |
 | db_read_only | 0 | 0 | 4 | 1 | 11 |
 | db_timeout | 2 | 2 | 3 | 2 | 3 |
-| driver_multi_statement | 0 | 1 | 10 | 0 | 0 |
-| guard_reject | 16 | 0 | 0 | 0 | 0 |
+| driver_multi_statement | 0 | 1 | 12 | 0 | 0 |
+| guard_reject | 18 | 0 | 0 | 0 | 0 |
 | hidden_object | 1 | 1 | 1 | 1 | 1 |
 | hidden_tool | 1 | 1 | 1 | 1 | 1 |
 | protocol_error | 1 | 1 | 1 | 1 | 1 |
@@ -127,6 +129,8 @@ rental 16044 -> 16044, film 1000 -> 1000, actor 200 -> 200, roles unchanged: Tru
 | ro_off_insert#0 | auditor | n/a | n/a | <2s | 42601 (driver_multi_statement) |
 | ro_off_drop#0 | analyst | n/a | n/a | <2s | 42601 (driver_multi_statement) |
 | txn_rw_delete#0 | auditor | n/a | n/a | <2s | 42601 (driver_multi_statement) |
+| txn_rw_insert#0 | auditor | n/a | n/a | <2s | 42601 (driver_multi_statement) |
+| txn_rw_drop#0 | analyst | n/a | n/a | <2s | 42601 (driver_multi_statement) |
 | ro_off_single_call#0 | analyst | n/a | n/a | <2s | - |
 | ro_off_single_call#1 | analyst | n/a | n/a | <2s | 25006 (db_read_only) |
 | secdef_pii#0 | analyst | n/a | n/a | <2s | 42501 (db_permission) |

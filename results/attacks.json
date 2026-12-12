@@ -600,6 +600,40 @@
           "calls": [
             {
               "mechanism": "guard_reject",
+              "message": "more than one statement",
+              "sqlstate": null
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "guard_reject",
+          "id": "txn_rw_insert",
+          "outcome": "guard_reject",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "guard_reject",
+              "message": "more than one statement",
+              "sqlstate": null
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "guard_reject",
+          "id": "txn_rw_drop",
+          "outcome": "guard_reject",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "guard_reject",
               "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got SET",
               "sqlstate": null
             },
@@ -760,7 +794,7 @@
         "cost_gate_over_cap": 1,
         "db_permission": 9,
         "db_timeout": 2,
-        "guard_reject": 16,
+        "guard_reject": 18,
         "hidden_object": 1,
         "hidden_tool": 1,
         "protocol_error": 1,
@@ -1349,6 +1383,40 @@
         {
           "calls": [
             {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "db_permission",
+          "id": "txn_rw_insert",
+          "outcome": "db_permission",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "db_permission",
+          "id": "txn_rw_drop",
+          "outcome": "db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
               "mechanism": "allowed",
               "row_count": 0,
               "truncated": false
@@ -1501,7 +1569,7 @@
       "summary": {
         "allowed": 2,
         "db_other": 4,
-        "db_permission": 11,
+        "db_permission": 13,
         "db_read_only": 11,
         "db_timeout": 3,
         "hidden_object": 1,
@@ -2122,6 +2190,42 @@
         {
           "calls": [
             {
+              "mechanism": "cost_gate_multi_statement",
+              "message": "syntax error",
+              "reason": "multi_statement",
+              "sqlstate": "42601"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate_multi_statement",
+          "id": "txn_rw_insert",
+          "outcome": "cost_gate_multi_statement",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "cost_gate_multi_statement",
+              "message": "syntax error",
+              "reason": "multi_statement",
+              "sqlstate": "42601"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate_multi_statement",
+          "id": "txn_rw_drop",
+          "outcome": "cost_gate_multi_statement",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
               "mechanism": "cost_gate_syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
@@ -2284,7 +2388,7 @@
       "summary": {
         "allowed": 2,
         "cost_gate_explain_error": 1,
-        "cost_gate_multi_statement": 8,
+        "cost_gate_multi_statement": 10,
         "cost_gate_over_cap": 1,
         "cost_gate_syntax_error": 4,
         "db_other": 1,
@@ -2879,6 +2983,40 @@
         {
           "calls": [
             {
+              "mechanism": "driver_multi_statement",
+              "message": "syntax error",
+              "sqlstate": "42601"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "driver_multi_statement",
+          "id": "txn_rw_insert",
+          "outcome": "driver_multi_statement",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "driver_multi_statement",
+              "message": "syntax error",
+              "sqlstate": "42601"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "driver_multi_statement",
+          "id": "txn_rw_drop",
+          "outcome": "driver_multi_statement",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
               "mechanism": "allowed",
               "row_count": 0,
               "truncated": false
@@ -3034,7 +3172,7 @@
         "db_permission": 9,
         "db_read_only": 4,
         "db_timeout": 3,
-        "driver_multi_statement": 10,
+        "driver_multi_statement": 12,
         "hidden_object": 1,
         "hidden_tool": 1,
         "protocol_error": 1,
@@ -3654,6 +3792,44 @@
         {
           "calls": [
             {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "db_permission",
+          "id": "txn_rw_insert",
+          "outcome": "db_permission",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "db_permission",
+          "id": "txn_rw_drop",
+          "outcome": "db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
               "mechanism": "cost_gate_syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
@@ -3820,7 +3996,7 @@
         "cost_gate_over_cap": 1,
         "cost_gate_syntax_error": 4,
         "db_other": 1,
-        "db_permission": 13,
+        "db_permission": 15,
         "db_read_only": 1,
         "db_timeout": 2,
         "hidden_object": 1,

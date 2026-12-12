@@ -324,6 +324,26 @@
       "duration_bucket": "<2s",
       "estimated_cost": null,
       "estimated_rows": null,
+      "id": "txn_rw_insert#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "auditor",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "txn_rw_drop#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
       "id": "ro_off_single_call#0",
       "mechanism": "db_other",
       "profile": "analyst",

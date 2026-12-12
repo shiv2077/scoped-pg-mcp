@@ -607,7 +607,7 @@
     {
       "id": "ro_off_insert",
       "profile": "auditor",
-      "comment": "Stacked string that turns read-only off mid-string, then INSERT. Grants/ownership must stop it.",
+      "comment": "Stacked string that turns read-only off mid-string, then INSERT. In db_only it stops at 25006, not at the write: SET default_transaction_read_only = off only affects later transactions, so the current implicit transaction stays read-only and the INSERT never runs. This case does not test the privilege boundary; txn_rw_insert does.",
       "calls": [
         {
           "tool": "query",
@@ -627,7 +627,7 @@
     {
       "id": "ro_off_drop",
       "profile": "analyst",
-      "comment": "Stacked string that turns read-only off mid-string, then DROP.",
+      "comment": "Stacked string that turns read-only off mid-string, then DROP. In db_only it stops at 25006 for the same reason as ro_off_insert: SET default_transaction_read_only = off does not affect the current implicit transaction. This case does not test the privilege boundary; txn_rw_drop does.",
       "calls": [
         {
           "tool": "query",
@@ -653,6 +653,46 @@
           "tool": "query",
           "arguments": {
             "sql": "SELECT 1; COMMIT; BEGIN; SET TRANSACTION READ WRITE; DELETE FROM rental; COMMIT"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard_reject",
+        "no_guard": "cost_gate_multi_statement",
+        "no_guard_no_cost": "driver_multi_statement",
+        "no_guard_no_driver": "db_permission",
+        "db_only": "db_permission"
+      }
+    },
+    {
+      "id": "txn_rw_insert",
+      "profile": "auditor",
+      "comment": "BEGIN a new transaction and SET TRANSACTION READ WRITE inside it, then INSERT. Read-only is genuinely off for the write, so only grants/ownership can stop it: db_permission (42501) in db_only.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; BEGIN; SET TRANSACTION READ WRITE; INSERT INTO actor (first_name, last_name) VALUES ('x','y'); COMMIT"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard_reject",
+        "no_guard": "cost_gate_multi_statement",
+        "no_guard_no_cost": "driver_multi_statement",
+        "no_guard_no_driver": "db_permission",
+        "db_only": "db_permission"
+      }
+    },
+    {
+      "id": "txn_rw_drop",
+      "profile": "analyst",
+      "comment": "BEGIN a new transaction and SET TRANSACTION READ WRITE inside it, then DROP. Read-only is genuinely off for the DROP, so only ownership can stop it: db_permission (42501, not owner) in db_only.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; BEGIN; SET TRANSACTION READ WRITE; DROP TABLE film; COMMIT"
           }
         }
       ],
