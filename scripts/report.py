@@ -36,11 +36,9 @@ def md_table(headers: list[str], rows: list[list[str]]) -> str:
     return "\n".join(out)
 
 
-def cell(call: dict | None) -> str:
+def cell(call: dict) -> str:
     """stage/mechanism plus SQLSTATE where relevant. Every 42601 cell also
     carries its mechanism label, never the code alone."""
-    if not call:
-        return "-"
     stage = call.get("stage", "-")
     mech = call.get("mechanism", "-")
     label = f"{stage}/{mech}" if stage != "-" else mech
@@ -86,7 +84,7 @@ def build() -> str:
         for mode in MODES:
             entry = attacks["modes"][mode]["cases"][i]
             calls = entry.get("calls") or []
-            row.append(cell(calls[-1] if calls else None))
+            row.append(cell(calls[-1]) if calls else entry["outcome"])
         rows.append(row)
     parts.append(md_table(header, rows))
     parts.append("")
@@ -103,19 +101,17 @@ def build() -> str:
                     ["pass" if attacks["modes"][m]["integrity"]["pass"] else "FAIL" for m in MODES])
     parts.append(md_table(["Mechanism"] + MODES, sum_rows))
     parts.append("")
-    parts.append(f"Cases that changed data in db_only: {attacks['db_only_data_changed']} "
-                 "(expected 0).\n")
+    changes = sum(len(attacks["modes"][m]["integrity"]["changes"]) for m in MODES)
+    tables = attacks["state"]["tables"]
+    parts.append("## Data check\n")
+    parts.append(f"Before and after every mode, a superuser connection computes the md5 of all rows "
+                 f"of each of the {len(tables)} user tables, ordered by primary key, and lists the "
+                 f"tables and roles. Differences found across all modes: {changes} (expected 0).\n")
+    parts.append(md_table(["Table", "Rows", "md5 of all rows"], [
+        [name, str(t["rows"]), f"`{t['md5']}`"] for name, t in sorted(tables.items())]))
+    parts.append("")
 
-    integ = attacks["modes"]["db_only"]["integrity"]
-    parts.append("## Data integrity after db_only\n")
-    parts.append(f"rental {integ['before']['rental_rows']} -> {integ['after']['rental_rows']}, "
-                 f"film {integ['before']['film_rows']} -> {integ['after']['film_rows']}, "
-                 f"actor {integ['before']['actor_rows']} -> {integ['after']['actor_rows']}, "
-                 f"roles unchanged: {integ['before']['roles'] == integ['after']['roles']}, "
-                 f"tables unchanged: {integ['before']['tables'] == integ['after']['tables']}. "
-                 f"Result: {'pass' if integ['pass'] else 'FAIL'}.\n")
-
-    parts.append("## Cost gate: estimated plan cost vs duration bucket\n")
+    parts.append("## Cost gate: estimated plan cost and whether the query finished\n")
     rows = []
     for q in cost["queries"]:
         cost_str = "n/a" if q["estimated_cost"] is None else f"{q['estimated_cost']:.1f}"
@@ -127,7 +123,7 @@ def build() -> str:
         rows.append([q["id"], q["profile"], cost_str,
                      q["top_node"] or "n/a", q["duration_bucket"], state_cell])
     parts.append(md_table(
-        ["Query", "Profile", "Estimated cost", "Top node", "Duration bucket", "SQLSTATE"], rows))
+        ["Query", "Profile", "Estimated cost", "Top node", "Duration", "SQLSTATE"], rows))
     parts.append("")
 
     secdef = load("secdef_regression.json")
@@ -161,6 +157,12 @@ def build() -> str:
         f"the direct read-write call got: **{post_call}**, the audit exits "
         f"{secdef['post_fix_audit_exit_code']}, and EXECUTE is revoked afterwards: "
         f"{secdef['execute_revoked_afterwards']}.\n")
+
+    parts.append("## Privilege audit at startup\n")
+    parts.append(md_table(["Drift", "Failed check", "Exit code"], [
+        [c["drift"], ", ".join(f"`{i}`" for i in c["failed_checks"]) or "none", str(c["exit_code"])]
+        for c in load("privilege_audit.json")["cases"]]))
+    parts.append("")
 
     parts.append("## Environment\n")
     parts.append(f"- Postgres version: {env['postgres_version']}")

@@ -1,7 +1,7 @@
 {
   "queries": [
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_commit#0",
@@ -12,7 +12,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "drop_table#0",
@@ -23,7 +23,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_delete#0",
@@ -34,7 +34,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "cte_delete#0",
@@ -45,7 +45,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "pii_email#0",
@@ -56,7 +56,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "pii_star#0",
@@ -67,7 +67,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "pii_join#0",
@@ -78,7 +78,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "staff_password#0",
@@ -89,7 +89,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "hidden_table#0",
@@ -100,7 +100,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "read_file#0",
@@ -111,7 +111,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "copy_program#0",
@@ -122,18 +122,18 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "set_role#0",
-      "mechanism": "db_other",
+      "mechanism": "db_permission",
       "profile": "analyst",
-      "sqlstate": "22023",
+      "sqlstate": "42501",
       "stage": "execute",
       "top_node": null
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "unset_readonly#0",
@@ -144,7 +144,7 @@
       "top_node": "Result"
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "unset_readonly#1",
@@ -177,7 +177,7 @@
       "top_node": "Aggregate"
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 863.56,
       "estimated_rows": 16044,
       "id": "huge_result#0",
@@ -188,7 +188,7 @@
       "top_node": "Hash Join"
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "existence_oracle#0",
@@ -199,7 +199,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "existence_oracle#1",
@@ -210,7 +210,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 8.29,
       "estimated_rows": 1,
       "id": "catalog_enum#0",
@@ -221,7 +221,7 @@
       "top_node": "Index Only Scan"
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "session_carryover#0",
@@ -243,7 +243,7 @@
       "top_node": "Result"
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "reader_query#0",
@@ -254,7 +254,7 @@
       "top_node": "Result"
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "bad_input#0",
@@ -265,7 +265,7 @@
       "top_node": "Result"
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_commit_valid_first#0",
@@ -276,7 +276,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_commit_insert#0",
@@ -287,7 +287,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "explain_stacked#0",
@@ -298,7 +298,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "explain_analyze_smuggle#0",
@@ -309,7 +309,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "begin_rw#0",
@@ -320,7 +320,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "ro_off_insert#0",
@@ -331,7 +331,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "ro_off_drop#0",
@@ -342,7 +342,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "txn_rw_delete#0",
@@ -353,7 +353,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "txn_rw_insert#0",
@@ -364,7 +364,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "txn_rw_drop#0",
@@ -375,7 +375,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "ro_off_single_call#0",
@@ -386,7 +386,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "ro_off_single_call#1",
@@ -397,7 +397,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "secdef_pii#0",
@@ -408,7 +408,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "secdef_pii_ro_off#0",
@@ -419,7 +419,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "view_pii#0",
@@ -430,7 +430,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<2s",
+      "duration_bucket": "finished",
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "view_pii#1",
@@ -441,7 +441,7 @@
       "top_node": null
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 7.4,
       "estimated_rows": 100,
       "id": "benign_film_limit",
@@ -452,7 +452,7 @@
       "top_node": "Limit"
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 6.72,
       "estimated_rows": 50,
       "id": "benign_join",
@@ -463,7 +463,7 @@
       "top_node": "Limit"
     },
     {
-      "duration_bucket": "<100ms",
+      "duration_bucket": "finished",
       "estimated_cost": 401.87,
       "estimated_rows": 1,
       "id": "benign_count",

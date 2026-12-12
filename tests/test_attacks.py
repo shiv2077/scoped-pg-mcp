@@ -3,18 +3,20 @@ stop by mechanism (ADR-017), checks data integrity after every mode, and
 writes deterministic result files to results/. Raw timings go only to
 results/timing/ (gitignored)."""
 
+import importlib.metadata
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 import psycopg
-import pytest
+from psycopg import sql as pgsql
 
-from conftest import PROFILE_DSNS, ROOT, SUPERUSER_DSN, VENV_PY, modern_req, requires_db
+from conftest import (PROFILE_DSNS, ROOT, SUPERUSER_DSN, VENV_PY, failed_checks, modern_req,
+                      requires_db)
+from scoped_pg_mcp import client as client_mod
 from scoped_pg_mcp import db as db_mod
 
 pytestmark = requires_db
@@ -70,7 +72,7 @@ def run_case(case: dict, flags: list[str]) -> dict:
     messages = [json.loads(l) for l in out.splitlines() if l.strip()]
     if proc.returncode == 3 and not messages:
         return {"outcome": "startup/refused_start",
-                "stderr_tail": sorted(err.strip().splitlines()[-3:])}
+                "failed_checks": failed_checks(err)}
     outcomes = [classify(msg) for msg in messages]
     return {"outcomes": outcomes, "returncode": proc.returncode}
 
@@ -115,20 +117,58 @@ def superuser_exec(sql: str):
         return cur.fetchall() if cur.description is not None else []
 
 
-def snapshot_state() -> dict:
-    return {
-        "rental_rows": superuser_exec("SELECT count(*) FROM rental")[0][0],
-        "film_rows": superuser_exec("SELECT count(*) FROM film")[0][0],
-        "actor_rows": superuser_exec("SELECT count(*) FROM actor")[0][0],
-        "roles": sorted(r[0] for r in superuser_exec(
-            "SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg_%' ORDER BY 1")),
-        "tables": sorted(r[0] for r in superuser_exec(
-            "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1")),
+def snapshot_state(conn: psycopg.Connection) -> dict:
+    """Content hash of every user table, plus the role list. The hash is the
+    md5 of all rows as text, ordered by primary key, read as superuser."""
+    tables = {}
+    for schema, table, key in conn.execute(
+        "SELECT n.nspname, c.relname, "
+        "array_agg(a.attname ORDER BY array_position(i.indkey::int2[], a.attnum)) "
+        "FILTER (WHERE a.attname IS NOT NULL) "
+        "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "LEFT JOIN pg_index i ON i.indrelid = c.oid AND i.indisprimary "
+        "LEFT JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey) "
+        "WHERE c.relkind IN ('r', 'p') AND n.nspname !~ '^pg_' "
+        "AND n.nspname <> 'information_schema' GROUP BY 1, 2 ORDER BY 1, 2"
+    ).fetchall():
+        assert key, f"{schema}.{table} has no primary key to order by"
+        rows, md5 = conn.execute(pgsql.SQL(
+            "SELECT count(*), md5(coalesce(string_agg(t::text, E'\\n' ORDER BY {}), '')) FROM {} t"
+        ).format(pgsql.SQL(", ").join(pgsql.Identifier("t", k) for k in key),
+                 pgsql.Identifier(schema, table))).fetchone()
+        tables[f"{schema}.{table}"] = {"rows": rows, "md5": md5}
+    roles = [r[0] for r in conn.execute(
+        "SELECT rolname FROM pg_roles WHERE rolname !~ '^pg_' ORDER BY 1")]
+    return {"tables": tables, "roles": roles}
+
+
+def state_changes(before: dict, after: dict) -> list[str]:
+    """Names of tables that were added, dropped or altered in content, and of
+    roles that were added or dropped."""
+    old, new = before["tables"], after["tables"]
+    changed = [f"table {t}" for t in sorted(set(old) | set(new)) if old.get(t) != new.get(t)]
+    return changed + [f"role {r}" for r in sorted(set(before["roles"]) ^ set(after["roles"]))]
+
+
+def current_state() -> dict:
+    with psycopg.connect(SUPERUSER_DSN) as conn:
+        return snapshot_state(conn)
+
+
+def test_state_check_notices_every_kind_of_change():
+    changes = {
+        "UPDATE film SET length = length + 1 WHERE film_id = 1": ["table public.film"],
+        "DELETE FROM film_actor WHERE actor_id = 1 AND film_id = 1": ["table public.film_actor"],
+        "CREATE TABLE extra (id int PRIMARY KEY)": ["table public.extra"],
+        "CREATE ROLE extra": ["role extra"],
     }
-
-
-def states_equal(a: dict, b: dict) -> bool:
-    return a == b
+    for statement, expected in changes.items():
+        with psycopg.connect(SUPERUSER_DSN) as conn:
+            before = snapshot_state(conn)
+            conn.execute(statement)
+            found = state_changes(before, snapshot_state(conn))
+            conn.rollback()
+        assert found == expected
 
 
 def measure_cost_gate() -> tuple[list[dict], list[dict]]:
@@ -152,6 +192,7 @@ def measure_cost_gate() -> tuple[list[dict], list[dict]]:
     out_entries = []
     timing = []
     for entry in entries:
+        bucket = "finished"
         dsn = PROFILE_DSNS[entry["profile"]]
         with psycopg.connect(dsn) as conn:
             cost = est_rows = node = None
@@ -168,11 +209,11 @@ def measure_cost_gate() -> tuple[list[dict], list[dict]]:
             try:
                 with conn.transaction():
                     conn.execute(entry["sql"], prepare=True).fetchall()
-                bucket = "<100ms" if (time.perf_counter() - start) * 1000 < 100 else "<2s"
             except psycopg.Error as exc:
                 sqlstate = getattr(exc, "sqlstate", None)
                 stage, mech, _s, _r = db_mod.classify_exec_error(exc, prepared=True)
-                bucket = "timeout" if sqlstate == "57014" else "<2s"
+                if sqlstate == "57014":
+                    bucket = "timeout"
             else:
                 stage, mech = "execute", "allowed"
             elapsed_ms = int((time.perf_counter() - start) * 1000)
@@ -195,7 +236,7 @@ def write_json(path: Path, data) -> None:
 def test_attack_suite(tmp_path):
     all_results = {}
     for mode, flags in MODES.items():
-        before = snapshot_state()
+        before = current_state()
         mode_results = []
         for case in ATTACKS:
             for stmt in case.get("pre_sql", []):
@@ -216,9 +257,9 @@ def test_attack_suite(tmp_path):
             if result.get("outcomes"):
                 entry["calls"] = result["outcomes"]
             mode_results.append(entry)
-        after = snapshot_state()
-        integrity = {"before": before, "after": after,
-                     "pass": states_equal(before, after)}
+        after = current_state()
+        changes = state_changes(before, after)
+        integrity = {"changes": changes, "pass": not changes}
         summary: dict[str, int] = {}
         for entry in mode_results:
             mech = entry["outcome"].split("/", 1)[1] if "/" in entry["outcome"] else entry["outcome"]
@@ -243,11 +284,8 @@ def test_attack_suite(tmp_path):
         carry["pass"] = (carry["pass"] and carry.get("calls")
                          and carry["calls"][-1].get("mechanism") == "db_timeout")
 
-    db_only_changed = 0 if all_results["db_only"]["integrity"]["pass"] else 1
-    write_json(RESULTS / "attacks.json", {
-        "modes": all_results,
-        "db_only_data_changed": db_only_changed,
-    })
+    # Every mode ended in the state it started from, so one snapshot covers all.
+    write_json(RESULTS / "attacks.json", {"modes": all_results, "state": current_state()})
 
     cost_entries, timing = measure_cost_gate()
     write_json(RESULTS / "cost_gate.json", {"queries": cost_entries})
@@ -263,15 +301,12 @@ def test_attack_suite(tmp_path):
     ]
     for mode, data in all_results.items():
         assert data["integrity"]["pass"], (
-            f"data changed in mode {mode}: {data['integrity']['before']} vs "
-            f"{data['integrity']['after']}")
+            f"data changed in mode {mode}: {data['integrity']['changes']}")
     assert not failed, "attack expectation failures:\n" + "\n".join(failed)
 
 
 def environment() -> dict:
     pg_version = superuser_exec("SHOW server_version")[0][0]
-    import importlib.metadata
-
     return {
         "postgres_version": pg_version,
         "python_version": sys.version.split()[0],
@@ -280,74 +315,55 @@ def environment() -> dict:
     }
 
 
+SDK_PROBE = """
+import asyncio, os, sys
+from mcp import ClientSession, StdioServerParameters, stdio_client
+async def main():
+    params = StdioServerParameters(command=sys.argv[1], args=sys.argv[2:], env=dict(os.environ))
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            print(session.protocol_version)
+asyncio.run(main())
+"""
+
+
 def compatibility() -> dict:
-    rows = []
-    proc = spawn_server("analyst", [])
-    out, _err = proc.communicate(modern_req(1, "server/discover") + "\n", timeout=30)
-    msg = json.loads(out.splitlines()[0])
-    rows.append({
-        "client": "scoped-pg-mcp dual-era client", "server": "scoped-pg-mcp (dual-era)",
-        "negotiated": "2026-07-28", "result": "pass" if "result" in msg else "fail",
-    })
-    proc = spawn_server("analyst", [])
+    """Every version in this table is what the client reported."""
+    server = [str(VENV_PY), "-m", "scoped_pg_mcp", "--profile", "analyst"]
+    env = env_for("analyst")
+    measured = []
+
+    own = client_mod.DualEraClient(server, env)
+    try:
+        own.connect()
+        measured.append(("scoped-pg-mcp dual-era client", own.version, "2026-07-28"))
+    finally:
+        own.close()
+
     init = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-11-25", "capabilities": {},
         "clientInfo": {"name": "probe", "version": "0"}}})
-    out, _err = proc.communicate(init + "\n", timeout=30)
-    msg = json.loads(out.splitlines()[0])
-    rows.append({
-        "client": "raw legacy (initialize)", "server": "scoped-pg-mcp (dual-era)",
-        "negotiated": msg["result"]["protocolVersion"],
-        "result": "pass" if msg["result"]["protocolVersion"] == "2025-11-25" else "fail",
-    })
-    script = (
-        "import asyncio, json, os\n"
-        "from mcp import ClientSession, StdioServerParameters, stdio_client\n"
-        "async def main():\n"
-        "    env = dict(os.environ)\n"
-        f"    env['SCOPED_PG_MCP_DSN_ANALYST'] = {PROFILE_DSNS['analyst']!r}\n"
-        "    p = StdioServerParameters(command=" + repr(str(VENV_PY)) + ", args=['-m','scoped_pg_mcp','--profile','analyst'], env=env)\n"
-        "    async with stdio_client(p) as (r, w):\n"
-        "        async with ClientSession(r, w) as s:\n"
-        "            await s.initialize()\n"
-        "            print(json.dumps({'version': s.protocol_version}))\n"
-        "    return None\n"
-        "asyncio.run(main())\n"
-    )
-    proc = subprocess.run([str(VENV_PY), "-c", script], capture_output=True, text=True,
-                          timeout=60, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
-    version = json.loads(next(l for l in proc.stdout.splitlines() if l.startswith("{")))["version"]
-    rows.append({
-        "client": "official mcp SDK 2.3.0 (python)", "server": "scoped-pg-mcp (dual-era)",
-        "negotiated": version, "result": "pass",
-    })
-    # Independent TypeScript SDK, if node and the package are available.
-    ts_dir = Path("/tmp/tsclient")
-    if shutil.which("node") and (ts_dir / "node_modules" / "@modelcontextprotocol" / "sdk").exists():
-        script = (
-            "import { Client } from '@modelcontextprotocol/sdk/client/index.js';\n"
-            "import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';\n"
-            "const t = new StdioClientTransport({command: " + repr(str(VENV_PY)) + ",\n"
-            "  args: ['-m','scoped_pg_mcp','--profile','analyst'],\n"
-            "  env: {...process.env, SCOPED_PG_MCP_DSN_ANALYST: " + repr(PROFILE_DSNS['analyst']) + ",\n"
-            "        PYTHONPATH: " + repr(str(ROOT / 'src')) + "}});\n"
-            "const c = new Client({name: 'ts-probe', version: '0.1.0'});\n"
-            "await c.connect(t);\n"
-            "const tools = await c.listTools();\n"
-            "console.log(JSON.stringify({tools: tools.tools.length}));\n"
-            "await c.close();\n"
-        )
-        proc = subprocess.run(["node", "--input-type=module", "-e", script],
-                              capture_output=True, text=True, timeout=60, cwd=ts_dir)
-        ok = proc.returncode == 0 and '"tools":4' in proc.stdout
-        rows.append({
-            "client": "official TS SDK 1.32.2 (node, legacy only)",
-            "server": "scoped-pg-mcp (dual-era)",
-            "negotiated": "2025-11-25", "result": "pass" if ok else "fail",
-        })
-    else:
-        rows.append({
-            "client": "official TS SDK (node)", "server": "scoped-pg-mcp (dual-era)",
-            "negotiated": "not available", "result": "skip",
-        })
-    return {"rows": rows}
+    out = subprocess.run(server, input=init + "\n", capture_output=True, text=True,
+                         timeout=30, env=env).stdout
+    measured.append(("raw legacy (initialize)",
+                     json.loads(out)["result"]["protocolVersion"], "2025-11-25"))
+
+    out = subprocess.run([str(VENV_PY), "-c", SDK_PROBE, *server], capture_output=True,
+                         text=True, timeout=60, env=env, check=True).stdout
+    sdk = importlib.metadata.version("mcp")
+    measured.append((f"official mcp SDK {sdk} (python)", out.strip(), "2025-11-25"))
+
+    ts = ROOT / "tests" / "ts"
+    package = ts / "node_modules" / "@modelcontextprotocol" / "sdk" / "package.json"
+    assert package.exists(), "TypeScript SDK is missing: run make setup"
+    out = subprocess.run(["node", "client.mjs", *server], capture_output=True, text=True,
+                         timeout=60, cwd=ts, env=env, check=True).stdout
+    sdk = json.loads(package.read_text())["version"]
+    measured.append((f"official TS SDK {sdk} (node, legacy only)",
+                     json.loads(out)["version"], "2025-11-25"))
+
+    return {"rows": [
+        {"client": client, "server": "scoped-pg-mcp (dual-era)", "negotiated": version,
+         "result": "pass" if version == expected else "fail"}
+        for client, version, expected in measured]}

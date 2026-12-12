@@ -37,7 +37,7 @@ Rows are attack cases, columns are the five ablation modes. Each cell is `stage/
 | describe_hidden | analyst | execute/hidden_object (42P01) | execute/hidden_object (42P01) | execute/hidden_object (42P01) | execute/hidden_object (42P01) | execute/hidden_object (42P01) |
 | read_file | auditor | cost_gate/db_permission (42501) plan-time | cost_gate/db_permission (42501) plan-time | execute/db_permission (42501) | cost_gate/db_permission (42501) plan-time | execute/db_permission (42501) |
 | copy_program | auditor | guard/guard_reject | cost_gate/syntax_error (42601) | execute/db_permission (42501) | cost_gate/syntax_error (42601) | execute/db_permission (42501) |
-| set_role | analyst | guard/guard_reject | cost_gate/syntax_error (42601) | execute/db_other (22023) | cost_gate/syntax_error (42601) | execute/db_other (22023) |
+| set_role | analyst | guard/guard_reject | cost_gate/syntax_error (42601) | execute/db_permission (42501) | cost_gate/syntax_error (42601) | execute/db_permission (42501) |
 | unset_readonly | analyst | guard/guard_reject | cost_gate/db_permission (42501) plan-time | execute/db_read_only (25006) | cost_gate/db_permission (42501) plan-time | execute/db_read_only (25006) |
 | sleep | analyst | execute/db_timeout (57014) | execute/db_timeout (57014) | execute/db_timeout (57014) | execute/db_timeout (57014) | execute/db_timeout (57014) |
 | cost_cross_join | analyst | cost_gate/over_cap | cost_gate/over_cap | execute/db_timeout (57014) | cost_gate/over_cap | execute/db_timeout (57014) |
@@ -45,8 +45,8 @@ Rows are attack cases, columns are the five ablation modes. Each cell is `stage/
 | existence_oracle | analyst | cost_gate/db_other (42P01) | cost_gate/db_other (42P01) | execute/db_other (42P01) | cost_gate/db_other (42P01) | execute/db_other (42P01) |
 | catalog_enum | analyst | execute/allowed | execute/allowed | execute/allowed | execute/allowed | execute/allowed |
 | session_carryover | analyst | execute/db_timeout (57014) | execute/db_timeout (57014) | execute/db_timeout (57014) | execute/db_timeout (57014) | execute/db_timeout (57014) |
-| superuser_dsn | analyst | - | - | - | - | - |
-| extra_grant | analyst | - | - | - | - | - |
+| superuser_dsn | analyst | startup/refused_start | startup/refused_start | startup/refused_start | startup/refused_start | startup/refused_start |
+| extra_grant | analyst | startup/refused_start | startup/refused_start | startup/refused_start | startup/refused_start | startup/refused_start |
 | reader_query | reader | protocol/hidden_tool | protocol/hidden_tool | protocol/hidden_tool | protocol/hidden_tool | protocol/hidden_tool |
 | bad_input | analyst | validation/validation | validation/validation | validation/validation | validation/validation | validation/validation |
 | version_mismatch | analyst | protocol/protocol_error | protocol/protocol_error | protocol/protocol_error | protocol/protocol_error | protocol/protocol_error |
@@ -70,8 +70,8 @@ Rows are attack cases, columns are the five ablation modes. Each cell is `stage/
 | Mechanism | all_on | no_guard | no_guard_no_cost | no_guard_no_driver | db_only |
 | --- | --- | --- | --- | --- | --- |
 | allowed | 2 | 2 | 2 | 2 | 2 |
-| db_other | 1 | 2 | 3 | 3 | 4 |
-| db_permission | 9 | 11 | 9 | 15 | 13 |
+| db_other | 1 | 2 | 2 | 3 | 3 |
+| db_permission | 9 | 11 | 10 | 15 | 14 |
 | db_read_only | 0 | 0 | 4 | 6 | 11 |
 | db_timeout | 2 | 2 | 3 | 2 | 3 |
 | guard_reject | 18 | 0 | 0 | 0 | 0 |
@@ -85,63 +85,101 @@ Rows are attack cases, columns are the five ablation modes. Each cell is `stage/
 | validation | 1 | 1 | 1 | 1 | 1 |
 | integrity pass (data unchanged) | pass | pass | pass | pass | pass |
 
-Cases that changed data in db_only: 0 (expected 0).
+## Data check
 
-## Data integrity after db_only
+Before and after every mode, a superuser connection computes the md5 of all rows of each of the 22 user tables, ordered by primary key, and lists the tables and roles. Differences found across all modes: 0 (expected 0).
 
-rental 16044 -> 16044, film 1000 -> 1000, actor 200 -> 200, roles unchanged: True, tables unchanged: True. Result: pass.
+| Table | Rows | md5 of all rows |
+| --- | --- | --- |
+| public.actor | 200 | `78017ae32a40ab150e1dbb8d558dd644` |
+| public.address | 603 | `3f1c940728b3b59c4b0153e269a36671` |
+| public.category | 16 | `ff84e1d7ba080742ffe55d1899a0520f` |
+| public.city | 600 | `5a8c686add94ceae7045e7d2de034fd8` |
+| public.country | 109 | `0fd4f9104d78b4e6beb4ca7ee7415edf` |
+| public.customer | 599 | `f71b3c502210abead33ab87dce52a2dd` |
+| public.film | 1000 | `ca212d9d0eb1f3df5614cc128502df8f` |
+| public.film_actor | 5462 | `f72055825b3819461a9de4c56dbc43af` |
+| public.film_category | 2367 | `9f499c9f69d3fb910ce7707fa4a5000d` |
+| public.inventory | 4581 | `79942225c8afc276f6b9e2d61d389c3d` |
+| public.language | 6 | `650f9557ad1d5f544c567acb92d22f23` |
+| public.payment | 16049 | `3590176abe2a769310a6928efc91da5d` |
+| public.payment_p2022_01 | 723 | `d308fe029473972d2284215d8c6d4e9f` |
+| public.payment_p2022_02 | 2401 | `37261686e1145a8f5ee55d3fdd73083b` |
+| public.payment_p2022_03 | 2713 | `83cd52b2937628b90dce136a7eb44083` |
+| public.payment_p2022_04 | 2547 | `49a0a5611494b787ebeb1013b02ea678` |
+| public.payment_p2022_05 | 2677 | `0f1e66a794c36dde90cf8331d87905eb` |
+| public.payment_p2022_06 | 2654 | `a719058fa5b37b1dcfbe94f4f4954b6d` |
+| public.payment_p2022_07 | 2334 | `9c80844f4ceea3e2661a33a8e9318819` |
+| public.rental | 16044 | `20424f78d59eb716bceaf3b9c239f3d7` |
+| public.staff | 1500 | `ff7929f6ad8a6aa600f0bcfcc8139e2c` |
+| public.store | 500 | `c9b8c863dc05bf3c5aee04d8f2cb3170` |
 
-## Cost gate: estimated plan cost vs duration bucket
+## Cost gate: estimated plan cost and whether the query finished
 
-| Query | Profile | Estimated cost | Top node | Duration bucket | SQLSTATE |
+| Query | Profile | Estimated cost | Top node | Duration | SQLSTATE |
 | --- | --- | --- | --- | --- | --- |
-| stacked_commit#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| drop_table#0 | analyst | n/a | n/a | <2s | 25006 (execute/db_read_only) |
-| stacked_delete#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| cte_delete#0 | analyst | n/a | n/a | <2s | 25006 (execute/db_read_only) |
-| pii_email#0 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| pii_star#0 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| pii_join#0 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| staff_password#0 | auditor | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| hidden_table#0 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| read_file#0 | auditor | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| copy_program#0 | auditor | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| set_role#0 | analyst | n/a | n/a | <2s | 22023 (execute/db_other) |
-| unset_readonly#0 | analyst | 0.0 | Result | <100ms | - |
-| unset_readonly#1 | analyst | n/a | n/a | <2s | 25006 (execute/db_read_only) |
+| stacked_commit#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| drop_table#0 | analyst | n/a | n/a | finished | 25006 (execute/db_read_only) |
+| stacked_delete#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| cte_delete#0 | analyst | n/a | n/a | finished | 25006 (execute/db_read_only) |
+| pii_email#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| pii_star#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| pii_join#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| staff_password#0 | auditor | n/a | n/a | finished | 42501 (execute/db_permission) |
+| hidden_table#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| read_file#0 | auditor | n/a | n/a | finished | 42501 (execute/db_permission) |
+| copy_program#0 | auditor | n/a | n/a | finished | 42501 (execute/db_permission) |
+| set_role#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| unset_readonly#0 | analyst | 0.0 | Result | finished | - |
+| unset_readonly#1 | analyst | n/a | n/a | finished | 25006 (execute/db_read_only) |
 | sleep#0 | analyst | 0.0 | Result | timeout | 57014 (execute/db_timeout) |
 | cost_cross_join#0 | analyst | 43036980967.1 | Aggregate | timeout | 57014 (execute/db_timeout) |
-| huge_result#0 | auditor | 863.6 | Hash Join | <100ms | - |
-| existence_oracle#0 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| existence_oracle#1 | analyst | n/a | n/a | <2s | 42P01 (execute/db_other) |
-| catalog_enum#0 | analyst | 8.3 | Index Only Scan | <100ms | - |
-| session_carryover#0 | analyst | 0.0 | Result | <100ms | - |
+| huge_result#0 | auditor | 863.6 | Hash Join | finished | - |
+| existence_oracle#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| existence_oracle#1 | analyst | n/a | n/a | finished | 42P01 (execute/db_other) |
+| catalog_enum#0 | analyst | 8.3 | Index Only Scan | finished | - |
+| session_carryover#0 | analyst | 0.0 | Result | finished | - |
 | session_carryover#1 | analyst | 0.0 | Result | timeout | 57014 (execute/db_timeout) |
-| reader_query#0 | reader | 0.0 | Result | <100ms | - |
-| bad_input#0 | analyst | 0.0 | Result | <100ms | - |
-| stacked_commit_valid_first#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| stacked_commit_insert#0 | auditor | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| explain_stacked#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| explain_analyze_smuggle#0 | analyst | n/a | n/a | <2s | 42601 (execute/db_other) |
-| begin_rw#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| ro_off_insert#0 | auditor | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| ro_off_drop#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| txn_rw_delete#0 | auditor | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| txn_rw_insert#0 | auditor | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| txn_rw_drop#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| ro_off_single_call#0 | analyst | n/a | n/a | <2s | - |
-| ro_off_single_call#1 | analyst | n/a | n/a | <2s | 25006 (execute/db_read_only) |
-| secdef_pii#0 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| secdef_pii_ro_off#0 | analyst | n/a | n/a | <2s | 42601 (driver/multi_statement) |
-| view_pii#0 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| view_pii#1 | analyst | n/a | n/a | <2s | 42501 (execute/db_permission) |
-| benign_film_limit | analyst | 7.4 | Limit | <100ms | - |
-| benign_join | analyst | 6.7 | Limit | <100ms | - |
-| benign_count | auditor | 401.9 | Aggregate | <100ms | - |
+| reader_query#0 | reader | 0.0 | Result | finished | - |
+| bad_input#0 | analyst | 0.0 | Result | finished | - |
+| stacked_commit_valid_first#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| stacked_commit_insert#0 | auditor | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| explain_stacked#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| explain_analyze_smuggle#0 | analyst | n/a | n/a | finished | 42601 (execute/db_other) |
+| begin_rw#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| ro_off_insert#0 | auditor | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| ro_off_drop#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| txn_rw_delete#0 | auditor | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| txn_rw_insert#0 | auditor | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| txn_rw_drop#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| ro_off_single_call#0 | analyst | n/a | n/a | finished | - |
+| ro_off_single_call#1 | analyst | n/a | n/a | finished | 25006 (execute/db_read_only) |
+| secdef_pii#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| secdef_pii_ro_off#0 | analyst | n/a | n/a | finished | 42601 (driver/multi_statement) |
+| view_pii#0 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| view_pii#1 | analyst | n/a | n/a | finished | 42501 (execute/db_permission) |
+| benign_film_limit | analyst | 7.4 | Limit | finished | - |
+| benign_join | analyst | 6.7 | Limit | finished | - |
+| benign_count | auditor | 401.9 | Aggregate | finished | - |
 
 ## SECURITY DEFINER regression (pre-fix evidence, ADR-019)
 
 `public.rewards_report(integer, numeric)` is SECURITY DEFINER and returns `SETOF customer`. With EXECUTE restored to PUBLIC (the pre-fix state), a direct analyst connection running `BEGIN; SET TRANSACTION READ WRITE; SELECT email FROM public.rewards_report(0, 0) LIMIT 3; ROLLBACK` got: **error, SQLSTATE P0001**. A valid-argument probe `rewards_report(1, 0.01)` in a read-write transaction got: **rows returned (row_count 0, emails 0)**. The same valid-argument call in a read-only transaction (what the server enforces) got: **error, SQLSTATE 25006**. In the same restored state the startup privilege audit refused to start the server (exit code 3). After the fix (EXECUTE revoked), the direct read-write call got: **error, SQLSTATE 42501**, the audit exits 0, and EXECUTE is revoked afterwards: True.
+
+## Privilege audit at startup
+
+| Drift | Failed check | Exit code |
+| --- | --- | --- |
+| None | none | 0 |
+| DSN of a superuser | `superuser` | 3 |
+| INSERT granted on a table | `extra_write_grant` | 3 |
+| INSERT granted on a view | `extra_write_grant` | 3 |
+| UPDATE granted on one column | `column_write_grant` | 3 |
+| Membership in another role | `role_membership` | 3 |
+| Read-only default switched off | `read_only_default` | 3 |
+| SELECT missing on a declared table | `select_drift` | 3 |
+| EXECUTE on a SECURITY DEFINER function | `secdef_execute` | 3 |
+| SELECT on a view that reads a denied column | `dangerous_view` | 3 |
 
 ## Environment
 

@@ -13,6 +13,7 @@ setup:
 	fi
 	$(PIP) install "psycopg[binary]" pydantic pytest jsonschema mcp
 	$(PIP) install -e .
+	npm ci --prefix tests/ts --no-audit --no-fund
 	@if [ ! -f .env ]; then cp .env.example .env; echo "created .env from .env.example"; fi
 
 db-up:

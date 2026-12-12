@@ -8,3 +8,4 @@ __pycache__/
 audit/
 *.pyc
 src/scoped_pg_mcp.egg-info/
+tests/ts/node_modules/
