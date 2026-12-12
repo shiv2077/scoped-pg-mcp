@@ -39,6 +39,20 @@ def test_audit_log_records_stopped_by(tmp_path):
     assert sqlstates[3] == "42501"
 
 
+def test_refused_and_hidden_calls_are_logged(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    lines = [
+        call(1, "describe_table", {"table": "staff"}),
+        call(2, "describe_table", {"table": "not a name"}),
+        call(3, "nope", {}),
+        call(4, "list_tables", {}),
+    ]
+    run_server(lines, extra=["--audit-log", str(log)])
+    records = [json.loads(line) for line in log.read_text().splitlines()]
+    assert [r["mechanism"] for r in records] == [
+        "hidden_object", "hidden_object", "hidden_tool", "allowed"]
+
+
 def test_no_audit_log_by_default(tmp_path):
     line = call(1, "query", {"sql": "SELECT 1"})
     _msgs, _err, code = run_server([line], profile="analyst")

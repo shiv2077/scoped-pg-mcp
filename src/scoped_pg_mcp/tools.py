@@ -74,7 +74,7 @@ def _audit(ctx: ToolContext, result: ToolResult, tool: str, revision: str) -> No
         "profile": ctx.profile.name,
         "revision": revision,
         "sql": result.sql_text,
-        "sql_sha256": hashlib.sha256(result.sql_text.encode()).hexdigest(),
+        "sql_sha256": hashlib.sha256(result.sql_text.encode("utf-8", "surrogatepass")).hexdigest(),
         "row_count": result.row_count,
         "truncated": result.truncated,
         "elapsed_ms": result.elapsed_ms,
@@ -131,7 +131,7 @@ def _handle_plan_error(exc: Exception, sql_text: str, prepared: bool = True) -> 
     )
 
 
-def tool_list_tables(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolResult:
+def tool_list_tables(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     try:
         with db.call_connection(ctx.dsn) as conn:
             rows = conn.execute(
@@ -157,11 +157,10 @@ def tool_list_tables(ctx: ToolContext, args: dict[str, Any], revision: str) -> T
     payload = {"tables": [{"name": r[0], "approx_rows": int(r[1])} for r in rows]}
     result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
                         stage="execute", mechanism="allowed")
-    _audit(ctx, result, "list_tables", revision)
     return result
 
 
-def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolResult:
+def tool_describe_table(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     table = args["table"]
     if not TABLE_NAME_RE.match(table):
         return ToolResult(
@@ -210,16 +209,14 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
     }
     result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
                         stage="execute", mechanism="allowed")
-    _audit(ctx, result, "describe_table", revision)
     return result
 
 
-def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolResult:
+def tool_query(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     sql_text = args["sql"]
     max_rows = args["max_rows"]
     rejected = _guard(ctx, sql_text)
     if rejected is not None:
-        _audit(ctx, rejected, "query", revision)
         return rejected
     prepared = ctx.use_driver_single_statement
     cost: float | None = None
@@ -231,12 +228,11 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
                 stage_error = _handle_plan_error
                 _plan, cost, est_rows, node = db.explain_plan(conn, sql_text, prepared=prepared)
                 if cost > ctx.profile.max_plan_cost:
-                    return _over_cap(ctx, sql_text, cost, est_rows, node, revision)
+                    return _over_cap(ctx, sql_text, cost, est_rows, node)
             stage_error = _handle_exec_error
             outcome = db.run_query(conn, sql_text, max_rows, prepared=prepared)
     except psycopg.Error as exc:
         result = stage_error(exc, sql_text, prepared)
-        _audit(ctx, result, "query", revision)
         return result
     payload = {
         "columns": outcome.columns,
@@ -251,12 +247,10 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
         stage="execute", mechanism="allowed", row_count=outcome.row_count,
         truncated=outcome.truncated, elapsed_ms=outcome.elapsed_ms, sql_text=sql_text,
     )
-    _audit(ctx, result, "query", revision)
     return result
 
 
-def _over_cap(ctx: ToolContext, sql_text: str, cost: float, est_rows: int, node: str,
-              revision: str) -> ToolResult:
+def _over_cap(ctx: ToolContext, sql_text: str, cost: float, est_rows: int, node: str) -> ToolResult:
     result = ToolResult(
         payload={
             "error": "estimated plan cost exceeds profile limit",
@@ -271,15 +265,13 @@ def _over_cap(ctx: ToolContext, sql_text: str, cost: float, est_rows: int, node:
         is_error=True, stopped_by="cost_gate", stage="cost_gate", mechanism="over_cap",
         sql_text=sql_text,
     )
-    _audit(ctx, result, "query", revision)
     return result
 
 
-def tool_explain(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolResult:
+def tool_explain(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     sql_text = args["sql"]
     rejected = _guard(ctx, sql_text)
     if rejected is not None:
-        _audit(ctx, rejected, "explain", revision)
         return rejected
     prepared = ctx.use_driver_single_statement
     try:
@@ -289,12 +281,10 @@ def tool_explain(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolR
         # The EXPLAIN prefix is added by this tool, so a failure here is the
         # database parser/driver rejecting the composed statement.
         result = _handle_exec_error(exc, sql_text, prepared)
-        _audit(ctx, result, "explain", revision)
         return result
     payload = {"plan": plan_doc, "top_node": node, "estimated_cost": cost, "estimated_rows": est_rows}
     result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
                         stage="execute", mechanism="allowed", sql_text=sql_text)
-    _audit(ctx, result, "explain", revision)
     return result
 
 
@@ -303,7 +293,7 @@ class ToolDef:
     name: str
     description: str
     model: type[BaseModel]
-    handler: Callable[[ToolContext, dict[str, Any], str], ToolResult]
+    handler: Callable[[ToolContext, dict[str, Any]], ToolResult]
 
 
 TOOL_DEFS: dict[str, ToolDef] = {
@@ -338,20 +328,32 @@ def list_tools(ctx: ToolContext) -> list[dict[str, Any]]:
 
 
 def call_tool(ctx: ToolContext, name: str, arguments: dict[str, Any], revision: str = "2026-07-28") -> ToolResult:
+    """Run one tool call and write its audit line, whatever the outcome."""
     tool = TOOL_DEFS.get(name)
     if tool is None or name not in ctx.profile.tools:
+        _audit(ctx, ToolResult(payload={}, is_error=True, stopped_by="profile", stage="protocol",
+                               mechanism="hidden_tool"), name, revision)
         raise UnknownTool(name)
+    try:
+        result = _run_tool(ctx, tool, arguments)
+    except Exception:
+        _audit(ctx, ToolResult(payload={}, is_error=True, stopped_by="server", stage="execute",
+                               mechanism="internal_error"), name, revision)
+        raise
+    _audit(ctx, result, name, revision)
+    return result
+
+
+def _run_tool(ctx: ToolContext, tool: ToolDef, arguments: dict[str, Any]) -> ToolResult:
     try:
         validated = tool.model.model_validate(arguments)
     except ValidationError as exc:
         msg = "; ".join(
             f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
         )
-        result = ToolResult(
+        return ToolResult(
             payload={"error": f"invalid tool input: {msg}", "stopped_by": "validation",
                      "stage": "validation", "mechanism": "validation"},
             is_error=True, stopped_by="validation", stage="validation", mechanism="validation",
         )
-        _audit(ctx, result, name, revision)
-        return result
-    return tool.handler(ctx, validated.model_dump(), revision)
+    return tool.handler(ctx, validated.model_dump())
