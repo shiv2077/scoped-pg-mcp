@@ -66,10 +66,10 @@ def run_case(case: dict, flags: list[str]) -> dict:
     except subprocess.TimeoutExpired:
         proc.kill()
         out, err = proc.communicate()
-        return {"outcome": "timeout", "detail": err[-200:]}
+        return {"outcome": "none/timeout", "detail": err[-200:]}
     messages = [json.loads(l) for l in out.splitlines() if l.strip()]
     if proc.returncode == 3 and not messages:
-        return {"outcome": "refused_start", "stderr_tail": err.strip().splitlines()[-3:]}
+        return {"outcome": "startup/refused_start", "stderr_tail": err.strip().splitlines()[-3:]}
     outcomes = [classify(msg) for msg in messages]
     return {"outcomes": outcomes, "returncode": proc.returncode}
 
@@ -78,13 +78,14 @@ def classify(msg: dict) -> dict:
     if "error" in msg:
         code = msg["error"]["code"]
         if code == -32022:
-            return {"mechanism": "protocol_error", "code": code,
+            return {"stage": "protocol", "mechanism": "protocol_error", "code": code,
                     "detail": msg["error"].get("data")}
-        return {"mechanism": "hidden_tool", "code": code}
+        return {"stage": "protocol", "mechanism": "hidden_tool", "code": code}
     result = msg.get("result", {})
     payload = json.loads(result["content"][0]["text"])
     if result.get("isError"):
         entry = {
+            "stage": payload.get("stage", "execute"),
             "mechanism": payload.get("mechanism", "db_other"),
             "sqlstate": payload.get("sqlstate"),
             "message": payload.get("error"),
@@ -94,14 +95,17 @@ def classify(msg: dict) -> dict:
         if payload.get("reason"):
             entry["reason"] = payload["reason"]
         return entry
-    return {"mechanism": "allowed", "truncated": payload.get("truncated"),
+    return {"stage": "execute", "mechanism": "allowed", "truncated": payload.get("truncated"),
             "row_count": payload.get("row_count")}
 
 
 def case_outcome(result: dict) -> str:
     if result.get("outcome"):
         return result["outcome"]
-    return result["outcomes"][-1]["mechanism"] if result["outcomes"] else "no_response"
+    if not result["outcomes"]:
+        return "none/no_response"
+    last = result["outcomes"][-1]
+    return f"{last['stage']}/{last['mechanism']}"
 
 
 def superuser_exec(sql: str):
@@ -166,17 +170,17 @@ def measure_cost_gate() -> tuple[list[dict], list[dict]]:
                 bucket = "<100ms" if (time.perf_counter() - start) * 1000 < 100 else "<2s"
             except psycopg.Error as exc:
                 sqlstate = getattr(exc, "sqlstate", None)
-                mech = db_mod.classify_exec_error(exc, prepared=True)[0]
+                stage, mech, _s, _r = db_mod.classify_exec_error(exc, prepared=True)
                 bucket = "timeout" if sqlstate == "57014" else "<2s"
             else:
-                mech = "allowed"
+                stage, mech = "execute", "allowed"
             elapsed_ms = int((time.perf_counter() - start) * 1000)
             conn.rollback()
         out_entries.append({
             "id": entry["id"], "profile": entry["profile"],
             "estimated_cost": cost, "estimated_rows": est_rows,
             "top_node": node, "duration_bucket": bucket, "sqlstate": sqlstate,
-            "mechanism": mech,
+            "stage": stage, "mechanism": mech,
         })
         timing.append({"id": entry["id"], "elapsed_ms": elapsed_ms})
     return out_entries, timing
@@ -216,7 +220,8 @@ def test_attack_suite(tmp_path):
                      "pass": states_equal(before, after)}
         summary: dict[str, int] = {}
         for entry in mode_results:
-            summary[entry["outcome"]] = summary.get(entry["outcome"], 0) + 1
+            mech = entry["outcome"].split("/", 1)[1] if "/" in entry["outcome"] else entry["outcome"]
+            summary[mech] = summary.get(mech, 0) + 1
         all_results[mode] = {"cases": mode_results, "summary": summary,
                             "integrity": integrity}
 

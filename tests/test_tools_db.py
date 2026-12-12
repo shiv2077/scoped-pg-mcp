@@ -45,7 +45,8 @@ def test_driver_rejects_stacked_without_guard_or_cost_gate():
     line, profile, extra = call_query(1, "SELECT 1; SELECT 2",
                                       extra=["--no-sqlguard", "--no-cost-gate"])
     _msg, payload = run_call(line, profile, extra)
-    assert payload["mechanism"] == "driver_multi_statement"
+    assert payload["stage"] == "driver"
+    assert payload["mechanism"] == "multi_statement"
     assert payload["stopped_by"] == "driver"
     assert payload["sqlstate"] == "42601"
 
@@ -56,6 +57,7 @@ def test_cte_delete_stopped_by_db_without_guard():
     _msg, payload = run_call(line, profile, extra)
     # Real behavior: the cost gate's EXPLAIN hits the missing DELETE privilege
     # at plan time: 42501, credited to the database with plan_time=true.
+    assert payload["stage"] == "cost_gate"
     assert payload["mechanism"] == "db_permission"
     assert payload.get("plan_time") is True
     assert payload["sqlstate"] == "42501"

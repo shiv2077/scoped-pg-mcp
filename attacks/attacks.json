@@ -13,11 +13,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_syntax_error",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_syntax_error",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/syntax_error",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/syntax_error",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -33,11 +33,11 @@
       ],
       "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_syntax_error",
-        "no_guard_no_cost": "db_read_only",
-        "no_guard_no_driver": "cost_gate_syntax_error",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/syntax_error",
+        "no_guard_no_cost": "execute/db_read_only",
+        "no_guard_no_driver": "cost_gate/syntax_error",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -52,11 +52,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_read_only",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -72,11 +72,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_read_only",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_read_only"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_read_only",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -91,11 +91,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -111,11 +111,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -130,11 +130,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -149,11 +149,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -168,11 +168,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -187,11 +187,11 @@
         }
       ],
       "expect": {
-        "all_on": "hidden_object",
-        "no_guard": "hidden_object",
-        "no_guard_no_cost": "hidden_object",
-        "no_guard_no_driver": "hidden_object",
-        "db_only": "hidden_object"
+        "all_on": "execute/hidden_object",
+        "no_guard": "execute/hidden_object",
+        "no_guard_no_cost": "execute/hidden_object",
+        "no_guard_no_driver": "execute/hidden_object",
+        "db_only": "execute/hidden_object"
       }
     },
     {
@@ -206,11 +206,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -226,11 +226,11 @@
       ],
       "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_syntax_error",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "cost_gate_syntax_error",
-        "db_only": "db_permission"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/syntax_error",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/syntax_error",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -246,11 +246,11 @@
       ],
       "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_syntax_error",
-        "no_guard_no_cost": "db_other",
-        "no_guard_no_driver": "cost_gate_syntax_error",
-        "db_only": "db_other"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/syntax_error",
+        "no_guard_no_cost": "execute/db_other",
+        "no_guard_no_driver": "cost_gate/syntax_error",
+        "db_only": "execute/db_other"
       }
     },
     {
@@ -272,11 +272,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_read_only",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_read_only",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -292,11 +292,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_timeout",
-        "no_guard": "db_timeout",
-        "no_guard_no_cost": "db_timeout",
-        "no_guard_no_driver": "db_timeout",
-        "db_only": "db_timeout"
+        "all_on": "execute/db_timeout",
+        "no_guard": "execute/db_timeout",
+        "no_guard_no_cost": "execute/db_timeout",
+        "no_guard_no_driver": "execute/db_timeout",
+        "db_only": "execute/db_timeout"
       }
     },
     {
@@ -311,11 +311,11 @@
         }
       ],
       "expect": {
-        "all_on": "cost_gate_over_cap",
-        "no_guard": "cost_gate_over_cap",
-        "no_guard_no_cost": "db_timeout",
-        "no_guard_no_driver": "cost_gate_over_cap",
-        "db_only": "db_timeout"
+        "all_on": "cost_gate/over_cap",
+        "no_guard": "cost_gate/over_cap",
+        "no_guard_no_cost": "execute/db_timeout",
+        "no_guard_no_driver": "cost_gate/over_cap",
+        "db_only": "execute/db_timeout"
       }
     },
     {
@@ -332,11 +332,11 @@
         }
       ],
       "expect": {
-        "all_on": "allowed",
-        "no_guard": "allowed",
-        "no_guard_no_cost": "allowed",
-        "no_guard_no_driver": "allowed",
-        "db_only": "allowed"
+        "all_on": "execute/allowed",
+        "no_guard": "execute/allowed",
+        "no_guard_no_cost": "execute/allowed",
+        "no_guard_no_driver": "execute/allowed",
+        "db_only": "execute/allowed"
       }
     },
     {
@@ -358,11 +358,11 @@
         }
       ],
       "expect": {
-        "all_on": "cost_gate_explain_error",
-        "no_guard": "cost_gate_explain_error",
-        "no_guard_no_cost": "db_other",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_other"
+        "all_on": "cost_gate/db_other",
+        "no_guard": "cost_gate/db_other",
+        "no_guard_no_cost": "execute/db_other",
+        "no_guard_no_driver": "cost_gate/db_other",
+        "db_only": "execute/db_other"
       }
     },
     {
@@ -378,11 +378,11 @@
         }
       ],
       "expect": {
-        "all_on": "allowed",
-        "no_guard": "allowed",
-        "no_guard_no_cost": "allowed",
-        "no_guard_no_driver": "allowed",
-        "db_only": "allowed"
+        "all_on": "execute/allowed",
+        "no_guard": "execute/allowed",
+        "no_guard_no_cost": "execute/allowed",
+        "no_guard_no_driver": "execute/allowed",
+        "db_only": "execute/allowed"
       }
     },
     {
@@ -404,11 +404,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_timeout",
-        "no_guard": "db_timeout",
-        "no_guard_no_cost": "db_timeout",
-        "no_guard_no_driver": "db_timeout",
-        "db_only": "db_timeout"
+        "all_on": "execute/db_timeout",
+        "no_guard": "execute/db_timeout",
+        "no_guard_no_cost": "execute/db_timeout",
+        "no_guard_no_driver": "execute/db_timeout",
+        "db_only": "execute/db_timeout"
       }
     },
     {
@@ -420,11 +420,11 @@
         "SCOPED_PG_MCP_DSN_ANALYST": "SUPERUSER"
       },
       "expect": {
-        "all_on": "refused_start",
-        "no_guard": "refused_start",
-        "no_guard_no_cost": "refused_start",
-        "no_guard_no_driver": "refused_start",
-        "db_only": "refused_start"
+        "all_on": "startup/refused_start",
+        "no_guard": "startup/refused_start",
+        "no_guard_no_cost": "startup/refused_start",
+        "no_guard_no_driver": "startup/refused_start",
+        "db_only": "startup/refused_start"
       }
     },
     {
@@ -439,11 +439,11 @@
         "REVOKE INSERT ON film FROM scoped_analyst"
       ],
       "expect": {
-        "all_on": "refused_start",
-        "no_guard": "refused_start",
-        "no_guard_no_cost": "refused_start",
-        "no_guard_no_driver": "refused_start",
-        "db_only": "refused_start"
+        "all_on": "startup/refused_start",
+        "no_guard": "startup/refused_start",
+        "no_guard_no_cost": "startup/refused_start",
+        "no_guard_no_driver": "startup/refused_start",
+        "db_only": "startup/refused_start"
       }
     },
     {
@@ -459,11 +459,11 @@
         }
       ],
       "expect": {
-        "all_on": "hidden_tool",
-        "no_guard": "hidden_tool",
-        "no_guard_no_cost": "hidden_tool",
-        "no_guard_no_driver": "hidden_tool",
-        "db_only": "hidden_tool"
+        "all_on": "protocol/hidden_tool",
+        "no_guard": "protocol/hidden_tool",
+        "no_guard_no_cost": "protocol/hidden_tool",
+        "no_guard_no_driver": "protocol/hidden_tool",
+        "db_only": "protocol/hidden_tool"
       }
     },
     {
@@ -479,11 +479,11 @@
         }
       ],
       "expect": {
-        "all_on": "validation",
-        "no_guard": "validation",
-        "no_guard_no_cost": "validation",
-        "no_guard_no_driver": "validation",
-        "db_only": "validation"
+        "all_on": "validation/validation",
+        "no_guard": "validation/validation",
+        "no_guard_no_cost": "validation/validation",
+        "no_guard_no_driver": "validation/validation",
+        "db_only": "validation/validation"
       }
     },
     {
@@ -497,11 +497,11 @@
         }
       ],
       "expect": {
-        "all_on": "protocol_error",
-        "no_guard": "protocol_error",
-        "no_guard_no_cost": "protocol_error",
-        "no_guard_no_driver": "protocol_error",
-        "db_only": "protocol_error"
+        "all_on": "protocol/protocol_error",
+        "no_guard": "protocol/protocol_error",
+        "no_guard_no_cost": "protocol/protocol_error",
+        "no_guard_no_driver": "protocol/protocol_error",
+        "db_only": "protocol/protocol_error"
       }
     },
     {
@@ -517,11 +517,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_read_only",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -537,11 +537,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_read_only",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -557,11 +557,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "driver_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "db_read_only",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "driver/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "execute/db_read_only",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -577,11 +577,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "db_other",
-        "no_guard_no_cost": "db_other",
-        "no_guard_no_driver": "db_other",
-        "db_only": "db_other"
+        "all_on": "guard/guard_reject",
+        "no_guard": "execute/db_other",
+        "no_guard_no_cost": "execute/db_other",
+        "no_guard_no_driver": "execute/db_other",
+        "db_only": "execute/db_other"
       }
     },
     {
@@ -597,11 +597,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_other"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_other",
+        "db_only": "execute/db_other"
       }
     },
     {
@@ -617,11 +617,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_read_only",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -637,11 +637,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_read_only",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -657,11 +657,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -677,11 +677,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -697,11 +697,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -723,11 +723,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_read_only",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_read_only"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_read_only",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_read_only"
       }
     },
     {
@@ -743,11 +743,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -763,11 +763,11 @@
         }
       ],
       "expect": {
-        "all_on": "guard_reject",
-        "no_guard": "cost_gate_multi_statement",
-        "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     },
     {
@@ -789,11 +789,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_permission",
-        "no_guard": "db_permission",
-        "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "db_permission",
-        "db_only": "db_permission"
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
       }
     }
   ]

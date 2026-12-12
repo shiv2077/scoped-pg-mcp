@@ -241,42 +241,49 @@ SQLSTATE_REASONS = {
 }
 
 
-def classify_exec_error(exc: Exception, prepared: bool) -> tuple[str, str | None, str]:
-    """Classify a failed execution by mechanism, not by SQLSTATE alone.
+def classify_exec_error(exc: Exception, prepared: bool) -> tuple[str, str, str | None, str]:
+    """Classify a failed execution as (stage, mechanism, sqlstate, reason).
 
     42601 means both "multiple commands" and plain syntax errors, so the
     raw server message is matched (inside the server only; it is never
-    returned to the client). Returns (mechanism, sqlstate, reason)."""
+    returned to the client). Stage is "driver" when the prepared-statement
+    path caught the stacked string, otherwise "execute"."""
     sqlstate = getattr(exc, "sqlstate", None)
     raw = str(exc)
     reason = SQLSTATE_REASONS.get(sqlstate or "", "other")
     if prepared and MULTI_COMMAND_MARKER in raw:
-        return "driver_multi_statement", sqlstate, "multi_statement"
+        return "driver", "multi_statement", sqlstate, "multi_statement"
     if sqlstate == "42501":
-        return "db_permission", sqlstate, reason
+        return "execute", "db_permission", sqlstate, reason
     if sqlstate == "25006":
-        return "db_read_only", sqlstate, reason
+        return "execute", "db_read_only", sqlstate, reason
     if sqlstate == "57014":
-        return "db_timeout", sqlstate, reason
-    return "db_other", sqlstate, reason
+        return "execute", "db_timeout", sqlstate, reason
+    return "execute", "db_other", sqlstate, reason
 
 
-def classify_plan_error(exc: Exception, prepared: bool = True) -> tuple[str, str | None, str, bool]:
-    """Classify an error raised by the cost gate's EXPLAIN. A privilege
-    failure at plan time is credited to the database (db_permission) with
-    plan_time=True. A multi-command string is cost_gate_multi_statement when
-    the driver caught it and cost_gate_syntax_error when the EXPLAIN prefix
-    made it a plain 42601 syntax error. Anything else is
-    cost_gate_explain_error."""
+def classify_plan_error(exc: Exception, prepared: bool = True) -> tuple[str, str, str | None, str, bool]:
+    """Classify an error raised while the cost gate's EXPLAIN runs.
+
+    Stage is always "cost_gate"; the mechanism names the actual cause:
+    a privilege failure at plan time is db_permission with plan_time=True,
+    a stacked string caught by the driver is multi_statement, a plain 42601
+    from the EXPLAIN prefix is syntax_error, and any other Postgres error
+    keeps its db_* mechanism (for example db_read_only when the EXPLAIN
+    executed a stacked write inside the read-only transaction)."""
     sqlstate = getattr(exc, "sqlstate", None)
     reason = SQLSTATE_REASONS.get(sqlstate or "", "other")
     if sqlstate == "42501":
-        return "db_permission", sqlstate, reason, True
+        return "cost_gate", "db_permission", sqlstate, reason, True
     if prepared and MULTI_COMMAND_MARKER in str(exc):
-        return "cost_gate_multi_statement", sqlstate, "multi_statement", False
+        return "cost_gate", "multi_statement", sqlstate, "multi_statement", False
     if sqlstate == "42601":
-        return "cost_gate_syntax_error", sqlstate, "syntax_error", False
-    return "cost_gate_explain_error", sqlstate, reason, False
+        return "cost_gate", "syntax_error", sqlstate, "syntax_error", False
+    if sqlstate == "25006":
+        return "cost_gate", "db_read_only", sqlstate, reason, False
+    if sqlstate == "57014":
+        return "cost_gate", "db_timeout", sqlstate, reason, False
+    return "cost_gate", "db_other", sqlstate, reason, False
 
 
 def json_safe(value: Any) -> Any:

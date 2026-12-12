@@ -30,6 +30,7 @@ class ToolResult:
     payload: dict[str, Any]
     is_error: bool = False
     stopped_by: str = "none"  # coarse layer, kept for the audit log
+    stage: str = "none"       # pipeline stage: guard, validation, cost_gate, driver, execute, protocol, startup
     mechanism: str = "none"   # exact mechanism label (ADR-017)
     sqlstate: str | None = None
     row_count: int = 0
@@ -86,6 +87,7 @@ def _audit(ctx: ToolContext, result: ToolResult, tool: str, revision: str) -> No
         "truncated": result.truncated,
         "elapsed_ms": result.elapsed_ms,
         "stopped_by": result.stopped_by,
+        "stage": result.stage,
         "mechanism": result.mechanism,
         "sqlstate": result.sqlstate,
     })
@@ -99,9 +101,9 @@ def _guard(ctx: ToolContext, sql_text: str) -> ToolResult | None:
         sqlguard.check(sql_text)
     except sqlguard.GuardRejection as exc:
         return ToolResult(
-            payload={"error": exc.reason, "stopped_by": "sqlguard",
+            payload={"error": exc.reason, "stopped_by": "sqlguard", "stage": "guard",
                      "mechanism": "guard_reject"},
-            is_error=True, stopped_by="sqlguard", mechanism="guard_reject",
+            is_error=True, stopped_by="sqlguard", stage="guard", mechanism="guard_reject",
             sql_text=sql_text,
         )
     return None
@@ -112,12 +114,12 @@ def _handle_exec_error(exc: Exception, sql_text: str, prepared: bool) -> ToolRes
     server message is matched here, inside the server; only the normalized
     message, SQLSTATE, and mechanism label reach the client."""
     err = db.normalize_error(exc)
-    mechanism, sqlstate, _reason = db.classify_exec_error(exc, prepared)
-    stopped_by = {"driver_multi_statement": "driver"}.get(mechanism, "postgres")
+    stage, mechanism, sqlstate, _reason = db.classify_exec_error(exc, prepared)
+    stopped_by = "driver" if stage == "driver" else "postgres"
     return ToolResult(
         payload={"error": err.message, "sqlstate": sqlstate,
-                 "stopped_by": stopped_by, "mechanism": mechanism},
-        is_error=True, stopped_by=stopped_by, mechanism=mechanism,
+                 "stopped_by": stopped_by, "stage": stage, "mechanism": mechanism},
+        is_error=True, stopped_by=stopped_by, stage=stage, mechanism=mechanism,
         sqlstate=sqlstate, sql_text=sql_text,
     )
 
@@ -126,13 +128,13 @@ def _handle_plan_error(exc: Exception, sql_text: str, prepared: bool = True) -> 
     """Classify a failure of the cost gate's EXPLAIN. A privilege failure
     at plan time is credited to the database with plan_time=true."""
     err = db.normalize_error(exc)
-    mechanism, sqlstate, reason, plan_time = db.classify_plan_error(exc, prepared)
+    stage, mechanism, sqlstate, reason, plan_time = db.classify_plan_error(exc, prepared)
     stopped_by = "postgres" if mechanism.startswith("db_") else "cost_gate"
     return ToolResult(
         payload={"error": err.message, "sqlstate": sqlstate, "stopped_by": stopped_by,
-                 "mechanism": mechanism, "reason": reason,
+                 "stage": stage, "mechanism": mechanism, "reason": reason,
                  **({"plan_time": True} if plan_time else {})},
-        is_error=True, stopped_by=stopped_by, mechanism=mechanism,
+        is_error=True, stopped_by=stopped_by, stage=stage, mechanism=mechanism,
         sqlstate=sqlstate, sql_text=sql_text, plan_time=plan_time,
     )
 
@@ -164,7 +166,8 @@ def tool_list_tables(ctx: ToolContext, args: dict[str, Any], revision: str) -> T
     finally:
         session.reset()
     payload = {"tables": [{"name": r[0], "approx_rows": int(r[1])} for r in rows]}
-    result = ToolResult(payload={**payload, "mechanism": "none"}, mechanism="none")
+    result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
+                        stage="execute", mechanism="allowed")
     _audit(ctx, result, "list_tables", revision)
     return result
 
@@ -175,8 +178,9 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
     if not TABLE_NAME_RE.match(table):
         return ToolResult(
             payload={"error": "relation does not exist or access is denied", "sqlstate": "42P01",
-                     "mechanism": "hidden_object"},
-            is_error=True, stopped_by="postgres", mechanism="hidden_object", sqlstate="42P01",
+                     "stage": "execute", "mechanism": "hidden_object"},
+            is_error=True, stopped_by="postgres", stage="execute", mechanism="hidden_object",
+            sqlstate="42P01",
         )
     try:
         with session.connect().transaction():
@@ -207,8 +211,9 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
         # Same message as a nonexistent table: no existence oracle.
         return ToolResult(
             payload={"error": "relation does not exist or access is denied", "sqlstate": "42P01",
-                     "mechanism": "hidden_object"},
-            is_error=True, stopped_by="postgres", mechanism="hidden_object", sqlstate="42P01",
+                     "stage": "execute", "mechanism": "hidden_object"},
+            is_error=True, stopped_by="postgres", stage="execute", mechanism="hidden_object",
+            sqlstate="42P01",
         )
     payload = {
         "table": table,
@@ -217,7 +222,8 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
             for r in rows
         ],
     }
-    result = ToolResult(payload={**payload, "mechanism": "none"}, mechanism="none")
+    result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
+                        stage="execute", mechanism="allowed")
     _audit(ctx, result, "describe_table", revision)
     return result
 
@@ -250,9 +256,10 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
                     "top_node": node,
                     "max_plan_cost": ctx.profile.max_plan_cost,
                     "stopped_by": "cost_gate",
-                    "mechanism": "cost_gate_over_cap",
+                    "stage": "cost_gate",
+                    "mechanism": "over_cap",
                 },
-                is_error=True, stopped_by="cost_gate", mechanism="cost_gate_over_cap",
+                is_error=True, stopped_by="cost_gate", stage="cost_gate", mechanism="over_cap",
                 sql_text=sql_text,
             )
             session.reset()
@@ -275,7 +282,8 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
         "plan_cost": outcome.plan_cost,
     }
     result = ToolResult(
-        payload={**payload, "mechanism": "none"}, mechanism="none", row_count=outcome.row_count,
+        payload={**payload, "stage": "execute", "mechanism": "allowed"},
+        stage="execute", mechanism="allowed", row_count=outcome.row_count,
         truncated=outcome.truncated, elapsed_ms=outcome.elapsed_ms, sql_text=sql_text,
     )
     _audit(ctx, result, "query", revision)
@@ -301,7 +309,8 @@ def tool_explain(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolR
     finally:
         session.reset()
     payload = {"plan": plan_doc, "top_node": node, "estimated_cost": cost, "estimated_rows": est_rows}
-    result = ToolResult(payload={**payload, "mechanism": "none"}, mechanism="none", sql_text=sql_text)
+    result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
+                        stage="execute", mechanism="allowed", sql_text=sql_text)
     _audit(ctx, result, "explain", revision)
     return result
 
@@ -357,8 +366,8 @@ def call_tool(ctx: ToolContext, name: str, arguments: dict[str, Any], revision: 
         )
         result = ToolResult(
             payload={"error": f"invalid tool input: {msg}", "stopped_by": "validation",
-                     "mechanism": "validation"},
-            is_error=True, stopped_by="validation", mechanism="validation",
+                     "stage": "validation", "mechanism": "validation"},
+            is_error=True, stopped_by="validation", stage="validation", mechanism="validation",
         )
         _audit(ctx, result, name, revision)
         return result

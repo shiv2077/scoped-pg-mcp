@@ -37,13 +37,15 @@ def md_table(headers: list[str], rows: list[list[str]]) -> str:
 
 
 def cell(call: dict | None) -> str:
-    """Mechanism label plus SQLSTATE where relevant. Every 42601 cell also
+    """stage/mechanism plus SQLSTATE where relevant. Every 42601 cell also
     carries its mechanism label, never the code alone."""
     if not call:
         return "-"
+    stage = call.get("stage", "-")
     mech = call.get("mechanism", "-")
+    label = f"{stage}/{mech}" if stage != "-" else mech
     state = call.get("sqlstate")
-    text = mech if not state else f"{mech} ({state})"
+    text = label if not state else f"{label} ({state})"
     if call.get("plan_time"):
         text += " plan-time"
     return text
@@ -66,10 +68,13 @@ def build() -> str:
     parts.append("")
 
     parts.append("## Attack ablation matrix\n")
-    parts.append("Rows are attack cases, columns are the five ablation modes. Each cell is the "
-                 "mechanism label that stopped the case, with SQLSTATE in parentheses where "
-                 "relevant. Mechanisms are classified by code path and error message, not by "
-                 "SQLSTATE alone (ADR-017).\n")
+    parts.append("Rows are attack cases, columns are the five ablation modes. Each cell is "
+                 "`stage/mechanism` (stage: guard, validation, cost_gate, driver, execute, "
+                 "protocol, startup; mechanism: guard_reject, validation, hidden_tool, "
+                 "hidden_object, over_cap, syntax_error, multi_statement, db_permission, "
+                 "db_read_only, db_timeout, db_other, allowed, protocol_error, "
+                 "refused_start), with SQLSTATE in parentheses where relevant. Attribution is "
+                 "by code path and error message, not by SQLSTATE alone (ADR-017).\n")
     parts.append(md_table(["Mode", "Flags"], [[m, MODE_FLAGS[m]] for m in MODES]))
     parts.append("")
 
@@ -81,13 +86,12 @@ def build() -> str:
         for mode in MODES:
             entry = attacks["modes"][mode]["cases"][i]
             calls = entry.get("calls") or []
-            row.append(cell(calls[-1] if calls else None) if entry["outcome"] != "refused_start"
-                       else "refused_start")
+            row.append(cell(calls[-1] if calls else None))
         rows.append(row)
     parts.append(md_table(header, rows))
     parts.append("")
 
-    parts.append("### Summary per mode (mechanism counts)\n")
+    parts.append("### Summary per mode (counts per mechanism)\n")
     sum_rows = []
     all_mechs = sorted({m for mode in MODES for m in attacks["modes"][mode]["summary"]})
     for mech in all_mechs:
@@ -117,7 +121,9 @@ def build() -> str:
         cost_str = "n/a" if q["estimated_cost"] is None else f"{q['estimated_cost']:.1f}"
         state = q["sqlstate"] or ""
         mech = q.get("mechanism")
-        state_cell = f"{state} ({mech})" if state and mech and mech != "allowed" else (state or "-")
+        stage = q.get("stage", "execute")
+        label = f"{stage}/{mech}" if mech else "-"
+        state_cell = f"{state} ({label})" if state and mech and mech != "allowed" else (state or "-")
         rows.append([q["id"], q["profile"], cost_str,
                      q["top_node"] or "n/a", q["duration_bucket"], state_cell])
     parts.append(md_table(

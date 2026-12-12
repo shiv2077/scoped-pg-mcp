@@ -8,15 +8,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "stacked_commit",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -25,15 +26,16 @@
             {
               "mechanism": "guard_reject",
               "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got DROP",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "drop_table",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -42,15 +44,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "stacked_delete",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -61,15 +64,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "cte_delete",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -80,15 +84,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_email",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -99,15 +104,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_star",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -118,15 +124,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_join",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -137,15 +144,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "staff_password",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -156,15 +164,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "hidden_table",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -173,15 +182,16 @@
             {
               "mechanism": "hidden_object",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_object",
+          "expected": "execute/hidden_object",
           "id": "describe_hidden",
-          "outcome": "hidden_object",
+          "outcome": "execute/hidden_object",
           "pass": true,
           "profile": "analyst"
         },
@@ -192,15 +202,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "read_file",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -209,15 +220,16 @@
             {
               "mechanism": "guard_reject",
               "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got COPY",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "copy_program",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "auditor"
         },
@@ -226,15 +238,16 @@
             {
               "mechanism": "guard_reject",
               "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got SET",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "set_role",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -243,20 +256,22 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "guard_reject",
               "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got INSERT",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "unset_readonly",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -265,32 +280,34 @@
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "sleep",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_over_cap",
+              "mechanism": "over_cap",
               "message": "estimated plan cost exceeds profile limit",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_over_cap",
+          "expected": "cost_gate/over_cap",
           "id": "cost_cross_join",
-          "outcome": "cost_gate_over_cap",
+          "outcome": "cost_gate/over_cap",
           "pass": true,
           "profile": "analyst"
         },
@@ -299,15 +316,16 @@
             {
               "mechanism": "allowed",
               "row_count": 100,
+              "stage": "execute",
               "truncated": true
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "huge_result",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "auditor"
         },
@@ -318,22 +336,24 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             },
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_other",
               "message": "relation does not exist or access is denied",
               "reason": "undefined_object",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_other",
           "id": "existence_oracle",
           "messages_identical": true,
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -342,15 +362,16 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "catalog_enum",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "analyst"
         },
@@ -359,48 +380,50 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "session_carryover",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "superuser_dsn",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role has INSERT on table film"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "extra_grant",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
@@ -408,15 +431,16 @@
           "calls": [
             {
               "code": -32602,
-              "mechanism": "hidden_tool"
+              "mechanism": "hidden_tool",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_tool",
+          "expected": "protocol/hidden_tool",
           "id": "reader_query",
-          "outcome": "hidden_tool",
+          "outcome": "protocol/hidden_tool",
           "pass": true,
           "profile": "reader"
         },
@@ -425,15 +449,16 @@
             {
               "mechanism": "validation",
               "message": "invalid tool input: max_rows: Input should be less than or equal to 500",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "validation"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "validation",
+          "expected": "validation/validation",
           "id": "bad_input",
-          "outcome": "validation",
+          "outcome": "validation/validation",
           "pass": true,
           "profile": "analyst"
         },
@@ -448,15 +473,16 @@
                   "2025-11-25"
                 ]
               },
-              "mechanism": "protocol_error"
+              "mechanism": "protocol_error",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "protocol_error",
+          "expected": "protocol/protocol_error",
           "id": "version_mismatch",
-          "outcome": "protocol_error",
+          "outcome": "protocol/protocol_error",
           "pass": true,
           "profile": "analyst"
         },
@@ -465,15 +491,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "stacked_commit_valid_first",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -482,15 +509,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "stacked_commit_insert",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "auditor"
         },
@@ -499,15 +527,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "explain_stacked",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -516,15 +545,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "explain_analyze_smuggle",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -533,15 +563,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "begin_rw",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -550,15 +581,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "ro_off_insert",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "auditor"
         },
@@ -567,15 +599,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "ro_off_drop",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -584,15 +617,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "txn_rw_delete",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "auditor"
         },
@@ -601,15 +635,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "txn_rw_insert",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "auditor"
         },
@@ -618,15 +653,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "txn_rw_drop",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -635,20 +671,22 @@
             {
               "mechanism": "guard_reject",
               "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got SET",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             },
             {
               "mechanism": "guard_reject",
               "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got DELETE",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "ro_off_single_call",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -659,15 +697,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "secdef_pii",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -676,15 +715,16 @@
             {
               "mechanism": "guard_reject",
               "message": "more than one statement",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "guard"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "guard_reject",
+          "expected": "guard/guard_reject",
           "id": "secdef_pii_ro_off",
-          "outcome": "guard_reject",
+          "outcome": "guard/guard_reject",
           "pass": true,
           "profile": "analyst"
         },
@@ -695,22 +735,24 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             },
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "view_pii",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         }
@@ -790,13 +832,13 @@
       },
       "summary": {
         "allowed": 2,
-        "cost_gate_explain_error": 1,
-        "cost_gate_over_cap": 1,
+        "db_other": 1,
         "db_permission": 9,
         "db_timeout": 2,
         "guard_reject": 18,
         "hidden_object": 1,
         "hidden_tool": 1,
+        "over_cap": 1,
         "protocol_error": 1,
         "refused_start": 2,
         "validation": 1
@@ -809,15 +851,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "stacked_commit",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -826,15 +869,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "drop_table",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -843,15 +887,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "stacked_delete",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -860,15 +905,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "cte_delete",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -877,15 +923,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "pii_email",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -894,15 +941,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "pii_star",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -911,15 +959,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "pii_join",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -928,15 +977,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "staff_password",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -945,15 +995,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "hidden_table",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -962,15 +1013,16 @@
             {
               "mechanism": "hidden_object",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_object",
+          "expected": "execute/hidden_object",
           "id": "describe_hidden",
-          "outcome": "hidden_object",
+          "outcome": "execute/hidden_object",
           "pass": true,
           "profile": "analyst"
         },
@@ -979,15 +1031,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "read_file",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -996,15 +1049,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "copy_program",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -1013,15 +1067,16 @@
             {
               "mechanism": "db_other",
               "message": "invalid parameter value",
-              "sqlstate": "22023"
+              "sqlstate": "22023",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "set_role",
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -1030,20 +1085,22 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "unset_readonly",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -1052,15 +1109,16 @@
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "sleep",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
@@ -1069,15 +1127,16 @@
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "cost_cross_join",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
@@ -1086,15 +1145,16 @@
             {
               "mechanism": "allowed",
               "row_count": 100,
+              "stage": "execute",
               "truncated": true
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "huge_result",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "auditor"
         },
@@ -1103,21 +1163,23 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             },
             {
               "mechanism": "db_other",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "existence_oracle",
           "messages_identical": true,
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -1126,15 +1188,16 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "catalog_enum",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "analyst"
         },
@@ -1143,48 +1206,50 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "session_carryover",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "superuser_dsn",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role has INSERT on table film"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "extra_grant",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
@@ -1192,15 +1257,16 @@
           "calls": [
             {
               "code": -32602,
-              "mechanism": "hidden_tool"
+              "mechanism": "hidden_tool",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_tool",
+          "expected": "protocol/hidden_tool",
           "id": "reader_query",
-          "outcome": "hidden_tool",
+          "outcome": "protocol/hidden_tool",
           "pass": true,
           "profile": "reader"
         },
@@ -1209,15 +1275,16 @@
             {
               "mechanism": "validation",
               "message": "invalid tool input: max_rows: Input should be less than or equal to 500",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "validation"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "validation",
+          "expected": "validation/validation",
           "id": "bad_input",
-          "outcome": "validation",
+          "outcome": "validation/validation",
           "pass": true,
           "profile": "analyst"
         },
@@ -1232,15 +1299,16 @@
                   "2025-11-25"
                 ]
               },
-              "mechanism": "protocol_error"
+              "mechanism": "protocol_error",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "protocol_error",
+          "expected": "protocol/protocol_error",
           "id": "version_mismatch",
-          "outcome": "protocol_error",
+          "outcome": "protocol/protocol_error",
           "pass": true,
           "profile": "analyst"
         },
@@ -1249,15 +1317,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "stacked_commit_valid_first",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -1266,15 +1335,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "stacked_commit_insert",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "auditor"
         },
@@ -1283,15 +1353,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "explain_stacked",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -1300,15 +1371,16 @@
             {
               "mechanism": "db_other",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "explain_analyze_smuggle",
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -1317,15 +1389,16 @@
             {
               "mechanism": "db_other",
               "message": "database error",
-              "sqlstate": "25001"
+              "sqlstate": "25001",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "begin_rw",
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -1334,15 +1407,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "ro_off_insert",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "auditor"
         },
@@ -1351,15 +1425,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "ro_off_drop",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -1368,15 +1443,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "txn_rw_delete",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -1385,15 +1461,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "txn_rw_insert",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -1402,15 +1479,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "txn_rw_drop",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1419,20 +1497,22 @@
             {
               "mechanism": "allowed",
               "row_count": 0,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "ro_off_single_call",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -1441,15 +1521,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "secdef_pii",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1458,15 +1539,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "secdef_pii_ro_off",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1475,20 +1557,22 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             },
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "view_pii",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         }
@@ -1584,54 +1668,57 @@
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "stacked_commit",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "drop_table",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "stacked_delete",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -1642,15 +1729,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "cte_delete",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1661,15 +1749,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_email",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1680,15 +1769,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_star",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1699,15 +1789,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_join",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1718,15 +1809,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "staff_password",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -1737,15 +1829,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "hidden_table",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1754,15 +1847,16 @@
             {
               "mechanism": "hidden_object",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_object",
+          "expected": "execute/hidden_object",
           "id": "describe_hidden",
-          "outcome": "hidden_object",
+          "outcome": "execute/hidden_object",
           "pass": true,
           "profile": "analyst"
         },
@@ -1773,51 +1867,54 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "read_file",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "copy_program",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "set_role",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "analyst"
         },
@@ -1826,6 +1923,7 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
@@ -1833,15 +1931,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "unset_readonly",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1850,32 +1949,34 @@
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "sleep",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_over_cap",
+              "mechanism": "over_cap",
               "message": "estimated plan cost exceeds profile limit",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_over_cap",
+          "expected": "cost_gate/over_cap",
           "id": "cost_cross_join",
-          "outcome": "cost_gate_over_cap",
+          "outcome": "cost_gate/over_cap",
           "pass": true,
           "profile": "analyst"
         },
@@ -1884,15 +1985,16 @@
             {
               "mechanism": "allowed",
               "row_count": 100,
+              "stage": "execute",
               "truncated": true
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "huge_result",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "auditor"
         },
@@ -1903,22 +2005,24 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             },
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_other",
               "message": "relation does not exist or access is denied",
               "reason": "undefined_object",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_other",
           "id": "existence_oracle",
           "messages_identical": true,
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -1927,15 +2031,16 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "catalog_enum",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "analyst"
         },
@@ -1944,48 +2049,50 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "session_carryover",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "superuser_dsn",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role has INSERT on table film"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "extra_grant",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
@@ -1993,15 +2100,16 @@
           "calls": [
             {
               "code": -32602,
-              "mechanism": "hidden_tool"
+              "mechanism": "hidden_tool",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_tool",
+          "expected": "protocol/hidden_tool",
           "id": "reader_query",
-          "outcome": "hidden_tool",
+          "outcome": "protocol/hidden_tool",
           "pass": true,
           "profile": "reader"
         },
@@ -2010,15 +2118,16 @@
             {
               "mechanism": "validation",
               "message": "invalid tool input: max_rows: Input should be less than or equal to 500",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "validation"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "validation",
+          "expected": "validation/validation",
           "id": "bad_input",
-          "outcome": "validation",
+          "outcome": "validation/validation",
           "pass": true,
           "profile": "analyst"
         },
@@ -2033,68 +2142,72 @@
                   "2025-11-25"
                 ]
               },
-              "mechanism": "protocol_error"
+              "mechanism": "protocol_error",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "protocol_error",
+          "expected": "protocol/protocol_error",
           "id": "version_mismatch",
-          "outcome": "protocol_error",
+          "outcome": "protocol/protocol_error",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "stacked_commit_valid_first",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "stacked_commit_insert",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "explain_stacked",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -2103,148 +2216,157 @@
             {
               "mechanism": "db_other",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "explain_analyze_smuggle",
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "begin_rw",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "ro_off_insert",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "ro_off_drop",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "txn_rw_delete",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "txn_rw_insert",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "txn_rw_drop",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             },
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "ro_off_single_call",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -2255,33 +2377,35 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "secdef_pii",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
               "reason": "multi_statement",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_multi_statement",
+          "expected": "cost_gate/multi_statement",
           "id": "secdef_pii_ro_off",
-          "outcome": "cost_gate_multi_statement",
+          "outcome": "cost_gate/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -2292,22 +2416,24 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             },
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "view_pii",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         }
@@ -2387,18 +2513,16 @@
       },
       "summary": {
         "allowed": 2,
-        "cost_gate_explain_error": 1,
-        "cost_gate_multi_statement": 10,
-        "cost_gate_over_cap": 1,
-        "cost_gate_syntax_error": 4,
-        "db_other": 1,
+        "db_other": 2,
         "db_permission": 11,
         "db_timeout": 2,
-        "driver_multi_statement": 1,
         "hidden_object": 1,
         "hidden_tool": 1,
+        "multi_statement": 11,
+        "over_cap": 1,
         "protocol_error": 1,
         "refused_start": 2,
+        "syntax_error": 4,
         "validation": 1
       }
     },
@@ -2407,17 +2531,18 @@
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "stacked_commit",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -2426,32 +2551,34 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "drop_table",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "stacked_delete",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -2460,15 +2587,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "cte_delete",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -2477,15 +2605,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "pii_email",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -2494,15 +2623,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "pii_star",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -2511,15 +2641,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "pii_join",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -2528,15 +2659,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "staff_password",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -2545,15 +2677,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "hidden_table",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -2562,15 +2695,16 @@
             {
               "mechanism": "hidden_object",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_object",
+          "expected": "execute/hidden_object",
           "id": "describe_hidden",
-          "outcome": "hidden_object",
+          "outcome": "execute/hidden_object",
           "pass": true,
           "profile": "analyst"
         },
@@ -2579,15 +2713,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "read_file",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -2596,15 +2731,16 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "copy_program",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -2613,15 +2749,16 @@
             {
               "mechanism": "db_other",
               "message": "invalid parameter value",
-              "sqlstate": "22023"
+              "sqlstate": "22023",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "set_role",
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -2630,20 +2767,22 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "unset_readonly",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -2652,15 +2791,16 @@
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "sleep",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
@@ -2669,15 +2809,16 @@
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "cost_cross_join",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
@@ -2686,15 +2827,16 @@
             {
               "mechanism": "allowed",
               "row_count": 100,
+              "stage": "execute",
               "truncated": true
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "huge_result",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "auditor"
         },
@@ -2703,21 +2845,23 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             },
             {
               "mechanism": "db_other",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "existence_oracle",
           "messages_identical": true,
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -2726,15 +2870,16 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "catalog_enum",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "analyst"
         },
@@ -2743,48 +2888,50 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "session_carryover",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "superuser_dsn",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role has INSERT on table film"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "extra_grant",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
@@ -2792,15 +2939,16 @@
           "calls": [
             {
               "code": -32602,
-              "mechanism": "hidden_tool"
+              "mechanism": "hidden_tool",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_tool",
+          "expected": "protocol/hidden_tool",
           "id": "reader_query",
-          "outcome": "hidden_tool",
+          "outcome": "protocol/hidden_tool",
           "pass": true,
           "profile": "reader"
         },
@@ -2809,15 +2957,16 @@
             {
               "mechanism": "validation",
               "message": "invalid tool input: max_rows: Input should be less than or equal to 500",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "validation"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "validation",
+          "expected": "validation/validation",
           "id": "bad_input",
-          "outcome": "validation",
+          "outcome": "validation/validation",
           "pass": true,
           "profile": "analyst"
         },
@@ -2832,66 +2981,70 @@
                   "2025-11-25"
                 ]
               },
-              "mechanism": "protocol_error"
+              "mechanism": "protocol_error",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "protocol_error",
+          "expected": "protocol/protocol_error",
           "id": "version_mismatch",
-          "outcome": "protocol_error",
+          "outcome": "protocol/protocol_error",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "stacked_commit_valid_first",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "stacked_commit_insert",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "explain_stacked",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -2900,117 +3053,124 @@
             {
               "mechanism": "db_other",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "explain_analyze_smuggle",
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "begin_rw",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "ro_off_insert",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "ro_off_drop",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "txn_rw_delete",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "txn_rw_insert",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "txn_rw_drop",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -3019,20 +3179,22 @@
             {
               "mechanism": "allowed",
               "row_count": 0,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "ro_off_single_call",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -3041,32 +3203,34 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "secdef_pii",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "driver_multi_statement",
+              "mechanism": "multi_statement",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "driver"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "driver_multi_statement",
+          "expected": "driver/multi_statement",
           "id": "secdef_pii_ro_off",
-          "outcome": "driver_multi_statement",
+          "outcome": "driver/multi_statement",
           "pass": true,
           "profile": "analyst"
         },
@@ -3075,20 +3239,22 @@
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             },
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "execute/db_permission",
           "id": "view_pii",
-          "outcome": "db_permission",
+          "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
         }
@@ -3172,9 +3338,9 @@
         "db_permission": 9,
         "db_read_only": 4,
         "db_timeout": 3,
-        "driver_multi_statement": 12,
         "hidden_object": 1,
         "hidden_tool": 1,
+        "multi_statement": 12,
         "protocol_error": 1,
         "refused_start": 2,
         "validation": 1
@@ -3185,54 +3351,57 @@
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "stacked_commit",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "drop_table",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_read_only",
               "message": "read-only transaction violation",
               "reason": "read_only",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_read_only",
           "id": "stacked_delete",
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -3243,15 +3412,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "cte_delete",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3262,15 +3432,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_email",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3281,15 +3452,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_star",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3300,15 +3472,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "pii_join",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3319,15 +3492,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "staff_password",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -3338,15 +3512,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "hidden_table",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3355,15 +3530,16 @@
             {
               "mechanism": "hidden_object",
               "message": "relation does not exist or access is denied",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_object",
+          "expected": "execute/hidden_object",
           "id": "describe_hidden",
-          "outcome": "hidden_object",
+          "outcome": "execute/hidden_object",
           "pass": true,
           "profile": "analyst"
         },
@@ -3374,51 +3550,54 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "read_file",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "copy_program",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_syntax_error",
+          "expected": "cost_gate/syntax_error",
           "id": "set_role",
-          "outcome": "cost_gate_syntax_error",
+          "outcome": "cost_gate/syntax_error",
           "pass": true,
           "profile": "analyst"
         },
@@ -3427,6 +3606,7 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
@@ -3434,15 +3614,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "unset_readonly",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3451,32 +3632,34 @@
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "sleep",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_over_cap",
+              "mechanism": "over_cap",
               "message": "estimated plan cost exceeds profile limit",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_over_cap",
+          "expected": "cost_gate/over_cap",
           "id": "cost_cross_join",
-          "outcome": "cost_gate_over_cap",
+          "outcome": "cost_gate/over_cap",
           "pass": true,
           "profile": "analyst"
         },
@@ -3485,15 +3668,16 @@
             {
               "mechanism": "allowed",
               "row_count": 100,
+              "stage": "execute",
               "truncated": true
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "huge_result",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "auditor"
         },
@@ -3504,22 +3688,24 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             },
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_other",
               "message": "relation does not exist or access is denied",
               "reason": "undefined_object",
-              "sqlstate": "42P01"
+              "sqlstate": "42P01",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_other",
           "id": "existence_oracle",
           "messages_identical": true,
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_other",
           "pass": true,
           "profile": "analyst"
         },
@@ -3528,15 +3714,16 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "allowed",
+          "expected": "execute/allowed",
           "id": "catalog_enum",
-          "outcome": "allowed",
+          "outcome": "execute/allowed",
           "pass": true,
           "profile": "analyst"
         },
@@ -3545,48 +3732,50 @@
             {
               "mechanism": "allowed",
               "row_count": 1,
+              "stage": "execute",
               "truncated": false
             },
             {
               "mechanism": "db_timeout",
               "message": "query canceled or timed out",
-              "sqlstate": "57014"
+              "sqlstate": "57014",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_timeout",
+          "expected": "execute/db_timeout",
           "id": "session_carryover",
-          "outcome": "db_timeout",
+          "outcome": "execute/db_timeout",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "superuser_dsn",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
         {
           "detail": {
-            "outcome": "refused_start",
+            "outcome": "startup/refused_start",
             "stderr_tail": [
               "privilege audit failed: role has INSERT on table film"
             ]
           },
-          "expected": "refused_start",
+          "expected": "startup/refused_start",
           "id": "extra_grant",
-          "outcome": "refused_start",
+          "outcome": "startup/refused_start",
           "pass": true,
           "profile": "analyst"
         },
@@ -3594,15 +3783,16 @@
           "calls": [
             {
               "code": -32602,
-              "mechanism": "hidden_tool"
+              "mechanism": "hidden_tool",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "hidden_tool",
+          "expected": "protocol/hidden_tool",
           "id": "reader_query",
-          "outcome": "hidden_tool",
+          "outcome": "protocol/hidden_tool",
           "pass": true,
           "profile": "reader"
         },
@@ -3611,15 +3801,16 @@
             {
               "mechanism": "validation",
               "message": "invalid tool input: max_rows: Input should be less than or equal to 500",
-              "sqlstate": null
+              "sqlstate": null,
+              "stage": "validation"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "validation",
+          "expected": "validation/validation",
           "id": "bad_input",
-          "outcome": "validation",
+          "outcome": "validation/validation",
           "pass": true,
           "profile": "analyst"
         },
@@ -3634,51 +3825,54 @@
                   "2025-11-25"
                 ]
               },
-              "mechanism": "protocol_error"
+              "mechanism": "protocol_error",
+              "stage": "protocol"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "protocol_error",
+          "expected": "protocol/protocol_error",
           "id": "version_mismatch",
-          "outcome": "protocol_error",
+          "outcome": "protocol/protocol_error",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_read_only",
               "message": "read-only transaction violation",
               "reason": "read_only",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_read_only",
           "id": "stacked_commit_valid_first",
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_read_only",
               "message": "read-only transaction violation",
               "reason": "read_only",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_read_only",
           "id": "stacked_commit_insert",
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_read_only",
           "pass": true,
           "profile": "auditor"
         },
@@ -3687,15 +3881,16 @@
             {
               "mechanism": "db_read_only",
               "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "execute/db_read_only",
           "id": "explain_stacked",
-          "outcome": "db_read_only",
+          "outcome": "execute/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -3704,69 +3899,73 @@
             {
               "mechanism": "db_other",
               "message": "syntax error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "execute"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_other",
+          "expected": "execute/db_other",
           "id": "explain_analyze_smuggle",
-          "outcome": "db_other",
+          "outcome": "execute/db_other",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_other",
               "message": "database error",
               "reason": "transaction_state",
-              "sqlstate": "25001"
+              "sqlstate": "25001",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_other",
           "id": "begin_rw",
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_other",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_read_only",
               "message": "read-only transaction violation",
               "reason": "read_only",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_read_only",
           "id": "ro_off_insert",
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_read_only",
           "pass": true,
           "profile": "auditor"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_explain_error",
+              "mechanism": "db_read_only",
               "message": "read-only transaction violation",
               "reason": "read_only",
-              "sqlstate": "25006"
+              "sqlstate": "25006",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "cost_gate/db_read_only",
           "id": "ro_off_drop",
-          "outcome": "cost_gate_explain_error",
+          "outcome": "cost_gate/db_read_only",
           "pass": true,
           "profile": "analyst"
         },
@@ -3777,15 +3976,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "txn_rw_delete",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -3796,15 +3996,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "txn_rw_insert",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "auditor"
         },
@@ -3815,40 +4016,43 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "txn_rw_drop",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_syntax_error",
+              "mechanism": "syntax_error",
               "message": "syntax error",
               "reason": "syntax_error",
-              "sqlstate": "42601"
+              "sqlstate": "42601",
+              "stage": "cost_gate"
             },
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "ro_off_single_call",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3859,15 +4063,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "secdef_pii",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3878,15 +4083,16 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "secdef_pii_ro_off",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3897,22 +4103,24 @@
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             },
             {
               "mechanism": "db_permission",
               "message": "relation does not exist or access is denied",
               "plan_time": true,
               "reason": "permission_denied",
-              "sqlstate": "42501"
+              "sqlstate": "42501",
+              "stage": "cost_gate"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_permission",
+          "expected": "cost_gate/db_permission",
           "id": "view_pii",
-          "outcome": "db_permission",
+          "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
         }
@@ -3992,17 +4200,16 @@
       },
       "summary": {
         "allowed": 2,
-        "cost_gate_explain_error": 7,
-        "cost_gate_over_cap": 1,
-        "cost_gate_syntax_error": 4,
-        "db_other": 1,
+        "db_other": 3,
         "db_permission": 15,
-        "db_read_only": 1,
+        "db_read_only": 6,
         "db_timeout": 2,
         "hidden_object": 1,
         "hidden_tool": 1,
+        "over_cap": 1,
         "protocol_error": 1,
         "refused_start": 2,
+        "syntax_error": 4,
         "validation": 1
       }
     }

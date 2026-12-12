@@ -5,9 +5,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_commit#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -18,6 +19,7 @@
       "mechanism": "db_read_only",
       "profile": "analyst",
       "sqlstate": "25006",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -25,9 +27,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_delete#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -38,6 +41,7 @@
       "mechanism": "db_read_only",
       "profile": "analyst",
       "sqlstate": "25006",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -48,6 +52,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -58,6 +63,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -68,6 +74,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -78,6 +85,7 @@
       "mechanism": "db_permission",
       "profile": "auditor",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -88,6 +96,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -98,6 +107,7 @@
       "mechanism": "db_permission",
       "profile": "auditor",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -108,6 +118,7 @@
       "mechanism": "db_permission",
       "profile": "auditor",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -118,6 +129,7 @@
       "mechanism": "db_other",
       "profile": "analyst",
       "sqlstate": "22023",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -128,6 +140,7 @@
       "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Result"
     },
     {
@@ -138,6 +151,7 @@
       "mechanism": "db_read_only",
       "profile": "analyst",
       "sqlstate": "25006",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -148,6 +162,7 @@
       "mechanism": "db_timeout",
       "profile": "analyst",
       "sqlstate": "57014",
+      "stage": "execute",
       "top_node": "Result"
     },
     {
@@ -158,6 +173,7 @@
       "mechanism": "db_timeout",
       "profile": "analyst",
       "sqlstate": "57014",
+      "stage": "execute",
       "top_node": "Aggregate"
     },
     {
@@ -168,6 +184,7 @@
       "mechanism": "allowed",
       "profile": "auditor",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Hash Join"
     },
     {
@@ -178,6 +195,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -188,6 +206,7 @@
       "mechanism": "db_other",
       "profile": "analyst",
       "sqlstate": "42P01",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -198,6 +217,7 @@
       "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Index Only Scan"
     },
     {
@@ -208,6 +228,7 @@
       "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Result"
     },
     {
@@ -218,6 +239,7 @@
       "mechanism": "db_timeout",
       "profile": "analyst",
       "sqlstate": "57014",
+      "stage": "execute",
       "top_node": "Result"
     },
     {
@@ -228,6 +250,7 @@
       "mechanism": "allowed",
       "profile": "reader",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Result"
     },
     {
@@ -238,6 +261,7 @@
       "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Result"
     },
     {
@@ -245,9 +269,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_commit_valid_first#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -255,9 +280,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_commit_insert#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "auditor",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -265,9 +291,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "explain_stacked#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -278,6 +305,7 @@
       "mechanism": "db_other",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -285,9 +313,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "begin_rw#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -295,9 +324,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "ro_off_insert#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "auditor",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -305,9 +335,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "ro_off_drop#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -315,9 +346,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "txn_rw_delete#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "auditor",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -325,9 +357,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "txn_rw_insert#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "auditor",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -335,9 +368,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "txn_rw_drop#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -348,6 +382,7 @@
       "mechanism": "db_other",
       "profile": "analyst",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -358,6 +393,7 @@
       "mechanism": "db_read_only",
       "profile": "analyst",
       "sqlstate": "25006",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -368,6 +404,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -375,9 +412,10 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "secdef_pii_ro_off#0",
-      "mechanism": "driver_multi_statement",
+      "mechanism": "multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
+      "stage": "driver",
       "top_node": null
     },
     {
@@ -388,6 +426,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -398,6 +437,7 @@
       "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
+      "stage": "execute",
       "top_node": null
     },
     {
@@ -408,6 +448,7 @@
       "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Limit"
     },
     {
@@ -418,6 +459,7 @@
       "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Limit"
     },
     {
@@ -428,6 +470,7 @@
       "mechanism": "allowed",
       "profile": "auditor",
       "sqlstate": null,
+      "stage": "execute",
       "top_node": "Aggregate"
     }
   ]
