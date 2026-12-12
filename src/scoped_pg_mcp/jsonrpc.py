@@ -26,15 +26,21 @@ class InvalidRequest(Exception):
 
 
 def dumps(message: dict[str, Any]) -> str:
-    """Serialize one message to a single line with no embedded newlines (R1)."""
-    return json.dumps(message, ensure_ascii=False, separators=(",", ":"))
+    """Serialize one message to a single line with no embedded newlines (R1).
+
+    ASCII output escapes lone surrogates, which UTF-8 cannot encode."""
+    return json.dumps(message, allow_nan=False, separators=(",", ":"))
+
+
+def _reject_constant(name: str) -> None:
+    raise ValueError(f"{name} is not valid JSON")
 
 
 def parse_line(line: str) -> Any:
     """Parse one input line. Raises ParseError on malformed JSON (R19)."""
     try:
-        return json.loads(line)
-    except json.JSONDecodeError as exc:
+        return json.loads(line, parse_constant=_reject_constant)
+    except (ValueError, RecursionError) as exc:
         raise ParseError(str(exc)) from exc
 
 

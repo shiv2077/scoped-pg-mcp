@@ -68,6 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         call_tool=lambda name, arguments: _call(proto, ctx, name, arguments),
     )
 
+    sys.stdin.reconfigure(encoding="utf-8", errors="replace")
     out = sys.stdout
     for line in sys.stdin:
         line = line.rstrip("\n")

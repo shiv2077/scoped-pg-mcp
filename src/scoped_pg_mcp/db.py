@@ -5,6 +5,7 @@ query execution with caps and error normalization.
 from __future__ import annotations
 
 import json
+import math
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -289,10 +290,12 @@ def classify_plan_error(exc: Exception, prepared: bool = True) -> tuple[str, str
 
 
 def json_safe(value: Any) -> Any:
+    if isinstance(value, Decimal):
+        value = float(value)
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)  # JSON has no NaN or Infinity
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
-    if isinstance(value, Decimal):
-        return float(value)
     if isinstance(value, (bytes, bytearray, memoryview)):
         return bytes(value).hex()
     if hasattr(value, "isoformat"):

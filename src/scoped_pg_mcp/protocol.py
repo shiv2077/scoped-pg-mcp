@@ -10,6 +10,7 @@ errors are produced via jsonrpc.py.
 from __future__ import annotations
 
 import json
+import sys
 from typing import Any, Callable
 
 from . import jsonrpc
@@ -84,15 +85,24 @@ class Protocol:
                 )
             return None
 
+        try:
+            return self._respond(rid, self._dispatch(rid, method, params))
+        except Exception as exc:
+            # One bad request must not end the process. Only the exception
+            # type is logged: its text can hold SQL or server details.
+            print(f"internal error: {type(exc).__name__}", file=sys.stderr)
+            return self._respond(rid, ({}, INTERNAL_ERROR, "Internal error", None))
+
+    def _dispatch(self, rid: Any, method: str, params: Any) -> tuple:
         if method == "initialize":
             self._legacy_mode = True
             self.last_revision = LEGACY_VERSION
-            return self._respond(rid, self._handle_initialize(params))
-
+            return self._handle_initialize(params)
+        if not isinstance(params, dict):
+            return ({}, INVALID_PARAMS, "params must be an object", None)
         if self._legacy_mode:
-            return self._respond(rid, self._handle_legacy(rid, method, params))
-
-        return self._respond(rid, self._handle_modern(rid, method, params))
+            return self._handle_legacy(rid, method, params)
+        return self._handle_modern(rid, method, params)
 
     @staticmethod
     def _respond(rid: Any, outcome: tuple[dict[str, Any], int | None, str | None, Any]) -> str:
@@ -106,9 +116,7 @@ class Protocol:
     def _meta(self) -> dict[str, Any]:
         return {META_SERVER_INFO: SERVER_INFO}
 
-    def _handle_modern(self, rid: Any, method: str, params: Any) -> tuple:
-        if not isinstance(params, dict):
-            return ({}, INVALID_PARAMS, "params must be an object", None)
+    def _handle_modern(self, rid: Any, method: str, params: dict[str, Any]) -> tuple:
         meta = params.get("_meta")
         if not isinstance(meta, dict):
             return ({}, INVALID_PARAMS, "missing _meta with required protocol fields", None)
@@ -116,6 +124,8 @@ class Protocol:
             # R4: required per-request fields missing is -32602.
             return ({}, INVALID_PARAMS, "missing required _meta protocol fields", None)
         requested = meta[META_PROTOCOL_VERSION]
+        if not isinstance(requested, str):
+            return ({}, INVALID_PARAMS, "protocolVersion must be a string", None)
         self.last_revision = requested if requested in SUPPORTED_VERSIONS else MODERN_VERSION
         if requested != MODERN_VERSION:
             # R5: unsupported version -> -32022 with supported/requested.
