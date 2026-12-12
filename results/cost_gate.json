@@ -291,6 +291,96 @@
       "top_node": null
     },
     {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "ro_off_insert#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "auditor",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "ro_off_drop#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "txn_rw_delete#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "auditor",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "ro_off_single_call#0",
+      "mechanism": "db_other",
+      "profile": "analyst",
+      "sqlstate": null,
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "ro_off_single_call#1",
+      "mechanism": "db_read_only",
+      "profile": "analyst",
+      "sqlstate": "25006",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": 0.3,
+      "estimated_rows": 5,
+      "id": "secdef_pii#0",
+      "mechanism": "db_read_only",
+      "profile": "analyst",
+      "sqlstate": "25006",
+      "top_node": "Limit"
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "secdef_pii_ro_off#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "view_pii#0",
+      "mechanism": "db_permission",
+      "profile": "analyst",
+      "sqlstate": "42501",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "view_pii#1",
+      "mechanism": "db_permission",
+      "profile": "analyst",
+      "sqlstate": "42501",
+      "top_node": null
+    },
+    {
       "duration_bucket": "<100ms",
       "estimated_cost": 7.4,
       "estimated_rows": 100,

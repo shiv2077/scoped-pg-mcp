@@ -212,14 +212,21 @@ def classify_exec_error(exc: Exception, prepared: bool) -> tuple[str, str | None
     return "db_other", sqlstate, reason
 
 
-def classify_plan_error(exc: Exception) -> tuple[str, str | None, str, bool]:
+def classify_plan_error(exc: Exception, prepared: bool = True) -> tuple[str, str | None, str, bool]:
     """Classify an error raised by the cost gate's EXPLAIN. A privilege
     failure at plan time is credited to the database (db_permission) with
-    plan_time=True. Other EXPLAIN failures are cost_gate_explain_error."""
+    plan_time=True. A multi-command string is cost_gate_multi_statement when
+    the driver caught it and cost_gate_syntax_error when the EXPLAIN prefix
+    made it a plain 42601 syntax error. Anything else is
+    cost_gate_explain_error."""
     sqlstate = getattr(exc, "sqlstate", None)
     reason = SQLSTATE_REASONS.get(sqlstate or "", "other")
     if sqlstate == "42501":
         return "db_permission", sqlstate, reason, True
+    if prepared and MULTI_COMMAND_MARKER in str(exc):
+        return "cost_gate_multi_statement", sqlstate, "multi_statement", False
+    if sqlstate == "42601":
+        return "cost_gate_syntax_error", sqlstate, "syntax_error", False
     return "cost_gate_explain_error", sqlstate, reason, False
 
 

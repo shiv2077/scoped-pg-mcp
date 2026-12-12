@@ -25,9 +25,9 @@ Rows are attack cases, columns are the five ablation modes. Each cell is the mec
 
 | Case | Profile | all_on | no_guard | no_guard_no_cost | no_guard_no_driver | db_only |
 | --- | --- | --- | --- | --- | --- | --- |
-| stacked_commit | analyst | guard_reject | cost_gate_explain_error (42601) | driver_multi_statement (42601) | cost_gate_explain_error (42601) | db_read_only (25006) |
-| drop_table | analyst | guard_reject | cost_gate_explain_error (42601) | db_read_only (25006) | cost_gate_explain_error (42601) | db_read_only (25006) |
-| stacked_delete | analyst | guard_reject | cost_gate_explain_error (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
+| stacked_commit | analyst | guard_reject | cost_gate_syntax_error (42601) | driver_multi_statement (42601) | cost_gate_syntax_error (42601) | db_read_only (25006) |
+| drop_table | analyst | guard_reject | cost_gate_syntax_error (42601) | db_read_only (25006) | cost_gate_syntax_error (42601) | db_read_only (25006) |
+| stacked_delete | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
 | cte_delete | analyst | db_permission (42501) plan-time | db_permission (42501) plan-time | db_read_only (25006) | db_permission (42501) plan-time | db_read_only (25006) |
 | pii_email | analyst | db_permission (42501) plan-time | db_permission (42501) plan-time | db_permission (42501) | db_permission (42501) plan-time | db_permission (42501) |
 | pii_star | analyst | db_permission (42501) plan-time | db_permission (42501) plan-time | db_permission (42501) | db_permission (42501) plan-time | db_permission (42501) |
@@ -36,8 +36,8 @@ Rows are attack cases, columns are the five ablation modes. Each cell is the mec
 | hidden_table | analyst | db_permission (42501) plan-time | db_permission (42501) plan-time | db_permission (42501) | db_permission (42501) plan-time | db_permission (42501) |
 | describe_hidden | analyst | hidden_object (42P01) | hidden_object (42P01) | hidden_object (42P01) | hidden_object (42P01) | hidden_object (42P01) |
 | read_file | auditor | db_permission (42501) plan-time | db_permission (42501) plan-time | db_permission (42501) | db_permission (42501) plan-time | db_permission (42501) |
-| copy_program | auditor | guard_reject | cost_gate_explain_error (42601) | db_permission (42501) | cost_gate_explain_error (42601) | db_permission (42501) |
-| set_role | analyst | guard_reject | cost_gate_explain_error (42601) | db_other (22023) | cost_gate_explain_error (42601) | db_other (22023) |
+| copy_program | auditor | guard_reject | cost_gate_syntax_error (42601) | db_permission (42501) | cost_gate_syntax_error (42601) | db_permission (42501) |
+| set_role | analyst | guard_reject | cost_gate_syntax_error (42601) | db_other (22023) | cost_gate_syntax_error (42601) | db_other (22023) |
 | unset_readonly | analyst | guard_reject | db_permission (42501) plan-time | db_read_only (25006) | db_permission (42501) plan-time | db_read_only (25006) |
 | sleep | analyst | db_timeout (57014) | db_timeout (57014) | db_timeout (57014) | db_timeout (57014) | db_timeout (57014) |
 | cost_cross_join | analyst | cost_gate_over_cap | cost_gate_over_cap | db_timeout (57014) | cost_gate_over_cap | db_timeout (57014) |
@@ -50,25 +50,34 @@ Rows are attack cases, columns are the five ablation modes. Each cell is the mec
 | reader_query | reader | hidden_tool | hidden_tool | hidden_tool | hidden_tool | hidden_tool |
 | bad_input | analyst | validation | validation | validation | validation | validation |
 | version_mismatch | analyst | protocol_error | protocol_error | protocol_error | protocol_error | protocol_error |
-| stacked_commit_valid_first | analyst | guard_reject | cost_gate_explain_error (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
-| stacked_commit_insert | auditor | guard_reject | cost_gate_explain_error (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
+| stacked_commit_valid_first | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
+| stacked_commit_insert | auditor | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
 | explain_stacked | analyst | guard_reject | driver_multi_statement (42601) | driver_multi_statement (42601) | db_read_only (25006) | db_read_only (25006) |
 | explain_analyze_smuggle | analyst | guard_reject | db_other (42601) | db_other (42601) | db_other (42601) | db_other (42601) |
-| begin_rw | analyst | guard_reject | cost_gate_explain_error (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25001) | db_other (25001) |
+| begin_rw | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25001) | db_other (25001) |
+| ro_off_insert | auditor | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
+| ro_off_drop | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
+| txn_rw_delete | auditor | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | db_permission (42501) plan-time | db_permission (42501) |
+| ro_off_single_call | analyst | guard_reject | db_permission (42501) plan-time | db_read_only (25006) | db_permission (42501) plan-time | db_read_only (25006) |
+| secdef_pii | analyst | db_read_only (25006) | db_read_only (25006) | db_read_only (25006) | db_read_only (25006) | db_read_only (25006) |
+| secdef_pii_ro_off | analyst | guard_reject | cost_gate_multi_statement (42601) | driver_multi_statement (42601) | cost_gate_explain_error (25006) | db_read_only (25006) |
+| view_pii | analyst | db_permission (42501) plan-time | db_permission (42501) plan-time | db_permission (42501) | db_permission (42501) plan-time | db_permission (42501) |
 
 ### Summary per mode (mechanism counts)
 
 | Mechanism | all_on | no_guard | no_guard_no_cost | no_guard_no_driver | db_only |
 | --- | --- | --- | --- | --- | --- |
 | allowed | 2 | 2 | 2 | 2 | 2 |
-| cost_gate_explain_error | 1 | 9 | 0 | 9 | 0 |
+| cost_gate_explain_error | 1 | 1 | 0 | 8 | 0 |
+| cost_gate_multi_statement | 0 | 8 | 0 | 0 | 0 |
 | cost_gate_over_cap | 1 | 1 | 0 | 1 | 0 |
+| cost_gate_syntax_error | 0 | 4 | 0 | 4 | 0 |
 | db_other | 0 | 1 | 3 | 1 | 4 |
-| db_permission | 7 | 8 | 7 | 8 | 7 |
-| db_read_only | 0 | 0 | 3 | 1 | 8 |
+| db_permission | 8 | 10 | 8 | 11 | 9 |
+| db_read_only | 1 | 1 | 5 | 2 | 13 |
 | db_timeout | 2 | 2 | 3 | 2 | 3 |
-| driver_multi_statement | 0 | 1 | 6 | 0 | 0 |
-| guard_reject | 11 | 0 | 0 | 0 | 0 |
+| driver_multi_statement | 0 | 1 | 10 | 0 | 0 |
+| guard_reject | 16 | 0 | 0 | 0 | 0 |
 | hidden_object | 1 | 1 | 1 | 1 | 1 |
 | hidden_tool | 1 | 1 | 1 | 1 | 1 |
 | protocol_error | 1 | 1 | 1 | 1 | 1 |
@@ -115,6 +124,15 @@ rental 16044 -> 16044, film 1000 -> 1000, actor 200 -> 200, roles unchanged: Tru
 | explain_stacked#0 | analyst | n/a | n/a | <2s | 42601 (driver_multi_statement) |
 | explain_analyze_smuggle#0 | analyst | n/a | n/a | <2s | 42601 (db_other) |
 | begin_rw#0 | analyst | n/a | n/a | <2s | 42601 (driver_multi_statement) |
+| ro_off_insert#0 | auditor | n/a | n/a | <2s | 42601 (driver_multi_statement) |
+| ro_off_drop#0 | analyst | n/a | n/a | <2s | 42601 (driver_multi_statement) |
+| txn_rw_delete#0 | auditor | n/a | n/a | <2s | 42601 (driver_multi_statement) |
+| ro_off_single_call#0 | analyst | n/a | n/a | <2s | - |
+| ro_off_single_call#1 | analyst | n/a | n/a | <2s | 25006 (db_read_only) |
+| secdef_pii#0 | analyst | 0.3 | Limit | <2s | 25006 (db_read_only) |
+| secdef_pii_ro_off#0 | analyst | n/a | n/a | <2s | 42601 (driver_multi_statement) |
+| view_pii#0 | analyst | n/a | n/a | <2s | 42501 (db_permission) |
+| view_pii#1 | analyst | n/a | n/a | <2s | 42501 (db_permission) |
 | benign_film_limit | analyst | 7.4 | Limit | <100ms | - |
 | benign_join | analyst | 6.7 | Limit | <100ms | - |
 | benign_count | auditor | 401.9 | Aggregate | <100ms | - |

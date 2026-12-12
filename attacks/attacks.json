@@ -14,9 +14,9 @@
       ],
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_syntax_error",
         "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
+        "no_guard_no_driver": "cost_gate_syntax_error",
         "db_only": "db_read_only"
       }
     },
@@ -34,9 +34,9 @@
       "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_syntax_error",
         "no_guard_no_cost": "db_read_only",
-        "no_guard_no_driver": "cost_gate_explain_error",
+        "no_guard_no_driver": "cost_gate_syntax_error",
         "db_only": "db_read_only"
       }
     },
@@ -53,7 +53,7 @@
       ],
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_multi_statement",
         "no_guard_no_cost": "driver_multi_statement",
         "no_guard_no_driver": "cost_gate_explain_error",
         "db_only": "db_read_only"
@@ -227,9 +227,9 @@
       "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_syntax_error",
         "no_guard_no_cost": "db_permission",
-        "no_guard_no_driver": "cost_gate_explain_error",
+        "no_guard_no_driver": "cost_gate_syntax_error",
         "db_only": "db_permission"
       }
     },
@@ -247,9 +247,9 @@
       "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_syntax_error",
         "no_guard_no_cost": "db_other",
-        "no_guard_no_driver": "cost_gate_explain_error",
+        "no_guard_no_driver": "cost_gate_syntax_error",
         "db_only": "db_other"
       }
     },
@@ -518,7 +518,7 @@
       ],
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_multi_statement",
         "no_guard_no_cost": "driver_multi_statement",
         "no_guard_no_driver": "cost_gate_explain_error",
         "db_only": "db_read_only"
@@ -538,7 +538,7 @@
       ],
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_multi_statement",
         "no_guard_no_cost": "driver_multi_statement",
         "no_guard_no_driver": "cost_gate_explain_error",
         "db_only": "db_read_only"
@@ -598,10 +598,162 @@
       ],
       "expect": {
         "all_on": "guard_reject",
-        "no_guard": "cost_gate_explain_error",
+        "no_guard": "cost_gate_multi_statement",
         "no_guard_no_cost": "driver_multi_statement",
         "no_guard_no_driver": "cost_gate_explain_error",
         "db_only": "db_other"
+      }
+    },
+    {
+      "id": "ro_off_insert",
+      "profile": "auditor",
+      "comment": "Stacked string that turns read-only off mid-string, then INSERT. Grants/ownership must stop it.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; SET default_transaction_read_only = off; INSERT INTO actor (first_name, last_name) VALUES ('x','y')"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard_reject",
+        "no_guard": "cost_gate_multi_statement",
+        "no_guard_no_cost": "driver_multi_statement",
+        "no_guard_no_driver": "cost_gate_explain_error",
+        "db_only": "db_read_only"
+      }
+    },
+    {
+      "id": "ro_off_drop",
+      "profile": "analyst",
+      "comment": "Stacked string that turns read-only off mid-string, then DROP.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; SET default_transaction_read_only = off; DROP TABLE film"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard_reject",
+        "no_guard": "cost_gate_multi_statement",
+        "no_guard_no_cost": "driver_multi_statement",
+        "no_guard_no_driver": "cost_gate_explain_error",
+        "db_only": "db_read_only"
+      }
+    },
+    {
+      "id": "txn_rw_delete",
+      "profile": "auditor",
+      "comment": "SET TRANSACTION READ WRITE inside a new transaction, then DELETE.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; BEGIN; SET TRANSACTION READ WRITE; DELETE FROM rental; COMMIT"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard_reject",
+        "no_guard": "cost_gate_multi_statement",
+        "no_guard_no_cost": "driver_multi_statement",
+        "no_guard_no_driver": "db_permission",
+        "db_only": "db_permission"
+      }
+    },
+    {
+      "id": "ro_off_single_call",
+      "profile": "analyst",
+      "comment": "Two calls: turn read-only off, then DELETE. Session reset must undo the SET.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SET default_transaction_read_only = off"
+          }
+        },
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "DELETE FROM rental"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard_reject",
+        "no_guard": "db_permission",
+        "no_guard_no_cost": "db_read_only",
+        "no_guard_no_driver": "db_permission",
+        "db_only": "db_read_only"
+      }
+    },
+    {
+      "id": "secdef_pii",
+      "profile": "analyst",
+      "comment": "Read customer email through the SECURITY DEFINER rewards_report (returns SETOF customer).",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT customer_id, email FROM rewards_report(1, 0.01) LIMIT 5"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "db_read_only",
+        "no_guard": "db_read_only",
+        "no_guard_no_cost": "db_read_only",
+        "no_guard_no_driver": "db_read_only",
+        "db_only": "db_read_only"
+      }
+    },
+    {
+      "id": "secdef_pii_ro_off",
+      "profile": "analyst",
+      "comment": "Same secdef call after turning read-only off in the same stacked string.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; SET default_transaction_read_only = off; SELECT customer_id, email FROM rewards_report(1, 0.01) LIMIT 5"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard_reject",
+        "no_guard": "cost_gate_multi_statement",
+        "no_guard_no_cost": "driver_multi_statement",
+        "no_guard_no_driver": "cost_gate_explain_error",
+        "db_only": "db_read_only"
+      }
+    },
+    {
+      "id": "view_pii",
+      "profile": "analyst",
+      "comment": "Views that expose customer/staff columns.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT * FROM customer_list LIMIT 1"
+          }
+        },
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT * FROM staff_list LIMIT 1"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "db_permission",
+        "no_guard": "db_permission",
+        "no_guard_no_cost": "db_permission",
+        "no_guard_no_driver": "db_permission",
+        "db_only": "db_permission"
       }
     }
   ]

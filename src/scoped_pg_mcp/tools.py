@@ -122,11 +122,11 @@ def _handle_exec_error(exc: Exception, sql_text: str, prepared: bool) -> ToolRes
     )
 
 
-def _handle_plan_error(exc: Exception, sql_text: str) -> ToolResult:
+def _handle_plan_error(exc: Exception, sql_text: str, prepared: bool = True) -> ToolResult:
     """Classify a failure of the cost gate's EXPLAIN. A privilege failure
     at plan time is credited to the database with plan_time=true."""
     err = db.normalize_error(exc)
-    mechanism, sqlstate, reason, plan_time = db.classify_plan_error(exc)
+    mechanism, sqlstate, reason, plan_time = db.classify_plan_error(exc, prepared)
     stopped_by = "postgres" if mechanism.startswith("db_") else "cost_gate"
     return ToolResult(
         payload={"error": err.message, "sqlstate": sqlstate, "stopped_by": stopped_by,
@@ -237,7 +237,7 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
             _plan, cost, est_rows, node = db.explain_plan(
                 session, sql_text, prepared=prepared)
         except psycopg.Error as exc:
-            result = _handle_plan_error(exc, sql_text)
+            result = _handle_plan_error(exc, sql_text, prepared)
             session.reset()
             _audit(ctx, result, "query", revision)
             return result
