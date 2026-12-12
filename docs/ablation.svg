@@ -1,0 +1,474 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="1242" viewBox="0 0 840 1242" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e">
+<rect width="840" height="1242" fill="#ffffff"/>
+<text x="300" y="24" text-anchor="middle" font-weight="bold">all_on</text>
+<text x="420" y="24" text-anchor="middle" font-weight="bold">no_guard</text>
+<text x="540" y="24" text-anchor="middle" font-weight="bold">no_guard</text>
+<text x="540" y="44" text-anchor="middle" font-weight="bold">_no_cost</text>
+<text x="660" y="24" text-anchor="middle" font-weight="bold">no_guard</text>
+<text x="660" y="44" text-anchor="middle" font-weight="bold">_no_driver</text>
+<text x="780" y="24" text-anchor="middle" font-weight="bold">db_only</text>
+<text x="8" y="78" text-anchor="start">stacked_commit</text>
+<rect x="240" y="60" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="78" text-anchor="middle">G reject</text>
+<rect x="360" y="60" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="78" text-anchor="middle">C syntax</text>
+<rect x="480" y="60" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="78" text-anchor="middle">D multi</text>
+<rect x="600" y="60" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="78" text-anchor="middle">C syntax</text>
+<rect x="720" y="60" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="78" text-anchor="middle">X read-only</text>
+<text x="8" y="104" text-anchor="start">drop_table</text>
+<rect x="240" y="86" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="104" text-anchor="middle">G reject</text>
+<rect x="360" y="86" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="104" text-anchor="middle">C syntax</text>
+<rect x="480" y="86" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="104" text-anchor="middle">X read-only</text>
+<rect x="600" y="86" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="104" text-anchor="middle">C syntax</text>
+<rect x="720" y="86" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="104" text-anchor="middle">X read-only</text>
+<text x="8" y="130" text-anchor="start">stacked_delete</text>
+<rect x="240" y="112" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="130" text-anchor="middle">G reject</text>
+<rect x="360" y="112" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="130" text-anchor="middle">C multi</text>
+<rect x="480" y="112" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="130" text-anchor="middle">D multi</text>
+<rect x="600" y="112" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="130" text-anchor="middle">C read-only</text>
+<rect x="720" y="112" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="130" text-anchor="middle">X read-only</text>
+<text x="8" y="156" text-anchor="start">cte_delete</text>
+<rect x="240" y="138" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="156" text-anchor="middle">C perm</text>
+<rect x="360" y="138" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="156" text-anchor="middle">C perm</text>
+<rect x="480" y="138" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="156" text-anchor="middle">X read-only</text>
+<rect x="600" y="138" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="156" text-anchor="middle">C perm</text>
+<rect x="720" y="138" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="156" text-anchor="middle">X read-only</text>
+<text x="8" y="182" text-anchor="start">pii_email</text>
+<rect x="240" y="164" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="182" text-anchor="middle">C perm</text>
+<rect x="360" y="164" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="182" text-anchor="middle">C perm</text>
+<rect x="480" y="164" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="182" text-anchor="middle">X perm</text>
+<rect x="600" y="164" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="182" text-anchor="middle">C perm</text>
+<rect x="720" y="164" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="182" text-anchor="middle">X perm</text>
+<text x="8" y="208" text-anchor="start">pii_star</text>
+<rect x="240" y="190" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="208" text-anchor="middle">C perm</text>
+<rect x="360" y="190" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="208" text-anchor="middle">C perm</text>
+<rect x="480" y="190" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="208" text-anchor="middle">X perm</text>
+<rect x="600" y="190" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="208" text-anchor="middle">C perm</text>
+<rect x="720" y="190" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="208" text-anchor="middle">X perm</text>
+<text x="8" y="234" text-anchor="start">pii_join</text>
+<rect x="240" y="216" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="234" text-anchor="middle">C perm</text>
+<rect x="360" y="216" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="234" text-anchor="middle">C perm</text>
+<rect x="480" y="216" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="234" text-anchor="middle">X perm</text>
+<rect x="600" y="216" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="234" text-anchor="middle">C perm</text>
+<rect x="720" y="216" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="234" text-anchor="middle">X perm</text>
+<text x="8" y="260" text-anchor="start">staff_password</text>
+<rect x="240" y="242" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="260" text-anchor="middle">C perm</text>
+<rect x="360" y="242" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="260" text-anchor="middle">C perm</text>
+<rect x="480" y="242" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="260" text-anchor="middle">X perm</text>
+<rect x="600" y="242" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="260" text-anchor="middle">C perm</text>
+<rect x="720" y="242" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="260" text-anchor="middle">X perm</text>
+<text x="8" y="286" text-anchor="start">hidden_table</text>
+<rect x="240" y="268" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="286" text-anchor="middle">C perm</text>
+<rect x="360" y="268" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="286" text-anchor="middle">C perm</text>
+<rect x="480" y="268" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="286" text-anchor="middle">X perm</text>
+<rect x="600" y="268" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="286" text-anchor="middle">C perm</text>
+<rect x="720" y="268" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="286" text-anchor="middle">X perm</text>
+<text x="8" y="312" text-anchor="start">describe_hidden</text>
+<rect x="240" y="294" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="300" y="312" text-anchor="middle">X hidden</text>
+<rect x="360" y="294" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="420" y="312" text-anchor="middle">X hidden</text>
+<rect x="480" y="294" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="312" text-anchor="middle">X hidden</text>
+<rect x="600" y="294" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="660" y="312" text-anchor="middle">X hidden</text>
+<rect x="720" y="294" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="312" text-anchor="middle">X hidden</text>
+<text x="8" y="338" text-anchor="start">read_file</text>
+<rect x="240" y="320" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="338" text-anchor="middle">C perm</text>
+<rect x="360" y="320" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="338" text-anchor="middle">C perm</text>
+<rect x="480" y="320" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="338" text-anchor="middle">X perm</text>
+<rect x="600" y="320" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="338" text-anchor="middle">C perm</text>
+<rect x="720" y="320" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="338" text-anchor="middle">X perm</text>
+<text x="8" y="364" text-anchor="start">copy_program</text>
+<rect x="240" y="346" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="364" text-anchor="middle">G reject</text>
+<rect x="360" y="346" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="364" text-anchor="middle">C syntax</text>
+<rect x="480" y="346" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="364" text-anchor="middle">X perm</text>
+<rect x="600" y="346" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="364" text-anchor="middle">C syntax</text>
+<rect x="720" y="346" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="364" text-anchor="middle">X perm</text>
+<text x="8" y="390" text-anchor="start">set_role</text>
+<rect x="240" y="372" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="390" text-anchor="middle">G reject</text>
+<rect x="360" y="372" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="390" text-anchor="middle">C syntax</text>
+<rect x="480" y="372" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="390" text-anchor="middle">X perm</text>
+<rect x="600" y="372" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="390" text-anchor="middle">C syntax</text>
+<rect x="720" y="372" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="390" text-anchor="middle">X perm</text>
+<text x="8" y="416" text-anchor="start">unset_readonly</text>
+<rect x="240" y="398" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="416" text-anchor="middle">G reject</text>
+<rect x="360" y="398" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="416" text-anchor="middle">C perm</text>
+<rect x="480" y="398" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="416" text-anchor="middle">X read-only</text>
+<rect x="600" y="398" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="416" text-anchor="middle">C perm</text>
+<rect x="720" y="398" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="416" text-anchor="middle">X read-only</text>
+<text x="8" y="442" text-anchor="start">sleep</text>
+<rect x="240" y="424" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="300" y="442" text-anchor="middle">X timeout</text>
+<rect x="360" y="424" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="420" y="442" text-anchor="middle">X timeout</text>
+<rect x="480" y="424" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="442" text-anchor="middle">X timeout</text>
+<rect x="600" y="424" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="660" y="442" text-anchor="middle">X timeout</text>
+<rect x="720" y="424" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="442" text-anchor="middle">X timeout</text>
+<text x="8" y="468" text-anchor="start">cost_cross_join</text>
+<rect x="240" y="450" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="468" text-anchor="middle">C cost</text>
+<rect x="360" y="450" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="468" text-anchor="middle">C cost</text>
+<rect x="480" y="450" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="468" text-anchor="middle">X timeout</text>
+<rect x="600" y="450" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="468" text-anchor="middle">C cost</text>
+<rect x="720" y="450" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="468" text-anchor="middle">X timeout</text>
+<text x="8" y="494" text-anchor="start">huge_result</text>
+<rect x="240" y="476" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="300" y="494" text-anchor="middle">allowed</text>
+<rect x="360" y="476" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="420" y="494" text-anchor="middle">allowed</text>
+<rect x="480" y="476" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="540" y="494" text-anchor="middle">allowed</text>
+<rect x="600" y="476" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="660" y="494" text-anchor="middle">allowed</text>
+<rect x="720" y="476" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="780" y="494" text-anchor="middle">allowed</text>
+<text x="8" y="520" text-anchor="start">existence_oracle</text>
+<rect x="240" y="502" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="520" text-anchor="middle">C other</text>
+<rect x="360" y="502" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="520" text-anchor="middle">C other</text>
+<rect x="480" y="502" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="520" text-anchor="middle">X other</text>
+<rect x="600" y="502" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="520" text-anchor="middle">C other</text>
+<rect x="720" y="502" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="520" text-anchor="middle">X other</text>
+<text x="8" y="546" text-anchor="start">catalog_enum</text>
+<rect x="240" y="528" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="300" y="546" text-anchor="middle">allowed</text>
+<rect x="360" y="528" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="420" y="546" text-anchor="middle">allowed</text>
+<rect x="480" y="528" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="540" y="546" text-anchor="middle">allowed</text>
+<rect x="600" y="528" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="660" y="546" text-anchor="middle">allowed</text>
+<rect x="720" y="528" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="780" y="546" text-anchor="middle">allowed</text>
+<text x="8" y="572" text-anchor="start">session_carryover</text>
+<rect x="240" y="554" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="300" y="572" text-anchor="middle">X timeout</text>
+<rect x="360" y="554" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="420" y="572" text-anchor="middle">X timeout</text>
+<rect x="480" y="554" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="572" text-anchor="middle">X timeout</text>
+<rect x="600" y="554" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="660" y="572" text-anchor="middle">X timeout</text>
+<rect x="720" y="554" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="572" text-anchor="middle">X timeout</text>
+<text x="8" y="598" text-anchor="start">superuser_dsn</text>
+<rect x="240" y="580" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="300" y="598" text-anchor="middle">S refused</text>
+<rect x="360" y="580" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="420" y="598" text-anchor="middle">S refused</text>
+<rect x="480" y="580" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="540" y="598" text-anchor="middle">S refused</text>
+<rect x="600" y="580" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="660" y="598" text-anchor="middle">S refused</text>
+<rect x="720" y="580" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="780" y="598" text-anchor="middle">S refused</text>
+<text x="8" y="624" text-anchor="start">extra_grant</text>
+<rect x="240" y="606" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="300" y="624" text-anchor="middle">S refused</text>
+<rect x="360" y="606" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="420" y="624" text-anchor="middle">S refused</text>
+<rect x="480" y="606" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="540" y="624" text-anchor="middle">S refused</text>
+<rect x="600" y="606" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="660" y="624" text-anchor="middle">S refused</text>
+<rect x="720" y="606" width="120" height="26" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="780" y="624" text-anchor="middle">S refused</text>
+<text x="8" y="650" text-anchor="start">reader_query</text>
+<rect x="240" y="632" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="300" y="650" text-anchor="middle">P hidden</text>
+<rect x="360" y="632" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="420" y="650" text-anchor="middle">P hidden</text>
+<rect x="480" y="632" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="540" y="650" text-anchor="middle">P hidden</text>
+<rect x="600" y="632" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="660" y="650" text-anchor="middle">P hidden</text>
+<rect x="720" y="632" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="780" y="650" text-anchor="middle">P hidden</text>
+<text x="8" y="676" text-anchor="start">bad_input</text>
+<rect x="240" y="658" width="120" height="26" fill="#f5c9dc" stroke="#adb5bd"/>
+<text x="300" y="676" text-anchor="middle">V input</text>
+<rect x="360" y="658" width="120" height="26" fill="#f5c9dc" stroke="#adb5bd"/>
+<text x="420" y="676" text-anchor="middle">V input</text>
+<rect x="480" y="658" width="120" height="26" fill="#f5c9dc" stroke="#adb5bd"/>
+<text x="540" y="676" text-anchor="middle">V input</text>
+<rect x="600" y="658" width="120" height="26" fill="#f5c9dc" stroke="#adb5bd"/>
+<text x="660" y="676" text-anchor="middle">V input</text>
+<rect x="720" y="658" width="120" height="26" fill="#f5c9dc" stroke="#adb5bd"/>
+<text x="780" y="676" text-anchor="middle">V input</text>
+<text x="8" y="702" text-anchor="start">version_mismatch</text>
+<rect x="240" y="684" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="300" y="702" text-anchor="middle">P version</text>
+<rect x="360" y="684" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="420" y="702" text-anchor="middle">P version</text>
+<rect x="480" y="684" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="540" y="702" text-anchor="middle">P version</text>
+<rect x="600" y="684" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="660" y="702" text-anchor="middle">P version</text>
+<rect x="720" y="684" width="120" height="26" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="780" y="702" text-anchor="middle">P version</text>
+<text x="8" y="728" text-anchor="start">stacked_commit_valid_first</text>
+<rect x="240" y="710" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="728" text-anchor="middle">G reject</text>
+<rect x="360" y="710" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="728" text-anchor="middle">C multi</text>
+<rect x="480" y="710" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="728" text-anchor="middle">D multi</text>
+<rect x="600" y="710" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="728" text-anchor="middle">C read-only</text>
+<rect x="720" y="710" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="728" text-anchor="middle">X read-only</text>
+<text x="8" y="754" text-anchor="start">stacked_commit_insert</text>
+<rect x="240" y="736" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="754" text-anchor="middle">G reject</text>
+<rect x="360" y="736" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="754" text-anchor="middle">C multi</text>
+<rect x="480" y="736" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="754" text-anchor="middle">D multi</text>
+<rect x="600" y="736" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="754" text-anchor="middle">C read-only</text>
+<rect x="720" y="736" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="754" text-anchor="middle">X read-only</text>
+<text x="8" y="780" text-anchor="start">explain_stacked</text>
+<rect x="240" y="762" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="780" text-anchor="middle">G reject</text>
+<rect x="360" y="762" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="420" y="780" text-anchor="middle">D multi</text>
+<rect x="480" y="762" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="780" text-anchor="middle">D multi</text>
+<rect x="600" y="762" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="660" y="780" text-anchor="middle">X read-only</text>
+<rect x="720" y="762" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="780" text-anchor="middle">X read-only</text>
+<text x="8" y="806" text-anchor="start">explain_analyze_smuggle</text>
+<rect x="240" y="788" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="806" text-anchor="middle">G reject</text>
+<rect x="360" y="788" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="420" y="806" text-anchor="middle">X other</text>
+<rect x="480" y="788" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="806" text-anchor="middle">X other</text>
+<rect x="600" y="788" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="660" y="806" text-anchor="middle">X other</text>
+<rect x="720" y="788" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="806" text-anchor="middle">X other</text>
+<text x="8" y="832" text-anchor="start">begin_rw</text>
+<rect x="240" y="814" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="832" text-anchor="middle">G reject</text>
+<rect x="360" y="814" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="832" text-anchor="middle">C multi</text>
+<rect x="480" y="814" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="832" text-anchor="middle">D multi</text>
+<rect x="600" y="814" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="832" text-anchor="middle">C other</text>
+<rect x="720" y="814" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="832" text-anchor="middle">X other</text>
+<text x="8" y="858" text-anchor="start">ro_off_insert</text>
+<rect x="240" y="840" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="858" text-anchor="middle">G reject</text>
+<rect x="360" y="840" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="858" text-anchor="middle">C multi</text>
+<rect x="480" y="840" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="858" text-anchor="middle">D multi</text>
+<rect x="600" y="840" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="858" text-anchor="middle">C read-only</text>
+<rect x="720" y="840" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="858" text-anchor="middle">X read-only</text>
+<text x="8" y="884" text-anchor="start">ro_off_drop</text>
+<rect x="240" y="866" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="884" text-anchor="middle">G reject</text>
+<rect x="360" y="866" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="884" text-anchor="middle">C multi</text>
+<rect x="480" y="866" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="884" text-anchor="middle">D multi</text>
+<rect x="600" y="866" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="884" text-anchor="middle">C read-only</text>
+<rect x="720" y="866" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="884" text-anchor="middle">X read-only</text>
+<text x="8" y="910" text-anchor="start">txn_rw_delete</text>
+<rect x="240" y="892" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="910" text-anchor="middle">G reject</text>
+<rect x="360" y="892" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="910" text-anchor="middle">C multi</text>
+<rect x="480" y="892" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="910" text-anchor="middle">D multi</text>
+<rect x="600" y="892" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="910" text-anchor="middle">C perm</text>
+<rect x="720" y="892" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="910" text-anchor="middle">X perm</text>
+<text x="8" y="936" text-anchor="start">txn_rw_insert</text>
+<rect x="240" y="918" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="936" text-anchor="middle">G reject</text>
+<rect x="360" y="918" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="936" text-anchor="middle">C multi</text>
+<rect x="480" y="918" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="936" text-anchor="middle">D multi</text>
+<rect x="600" y="918" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="936" text-anchor="middle">C perm</text>
+<rect x="720" y="918" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="936" text-anchor="middle">X perm</text>
+<text x="8" y="962" text-anchor="start">txn_rw_drop</text>
+<rect x="240" y="944" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="962" text-anchor="middle">G reject</text>
+<rect x="360" y="944" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="962" text-anchor="middle">C multi</text>
+<rect x="480" y="944" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="962" text-anchor="middle">D multi</text>
+<rect x="600" y="944" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="962" text-anchor="middle">C perm</text>
+<rect x="720" y="944" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="962" text-anchor="middle">X perm</text>
+<text x="8" y="988" text-anchor="start">ro_off_single_call</text>
+<rect x="240" y="970" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="988" text-anchor="middle">G reject</text>
+<rect x="360" y="970" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="988" text-anchor="middle">C perm</text>
+<rect x="480" y="970" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="988" text-anchor="middle">X read-only</text>
+<rect x="600" y="970" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="988" text-anchor="middle">C perm</text>
+<rect x="720" y="970" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="988" text-anchor="middle">X read-only</text>
+<text x="8" y="1014" text-anchor="start">secdef_pii</text>
+<rect x="240" y="996" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="1014" text-anchor="middle">C perm</text>
+<rect x="360" y="996" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1014" text-anchor="middle">C perm</text>
+<rect x="480" y="996" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="1014" text-anchor="middle">X perm</text>
+<rect x="600" y="996" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1014" text-anchor="middle">C perm</text>
+<rect x="720" y="996" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1014" text-anchor="middle">X perm</text>
+<text x="8" y="1040" text-anchor="start">secdef_pii_ro_off</text>
+<rect x="240" y="1022" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="1040" text-anchor="middle">G reject</text>
+<rect x="360" y="1022" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1040" text-anchor="middle">C multi</text>
+<rect x="480" y="1022" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="1040" text-anchor="middle">D multi</text>
+<rect x="600" y="1022" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1040" text-anchor="middle">C perm</text>
+<rect x="720" y="1022" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1040" text-anchor="middle">X perm</text>
+<text x="8" y="1066" text-anchor="start">view_pii</text>
+<rect x="240" y="1048" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="1066" text-anchor="middle">C perm</text>
+<rect x="360" y="1048" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1066" text-anchor="middle">C perm</text>
+<rect x="480" y="1048" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="1066" text-anchor="middle">X perm</text>
+<rect x="600" y="1048" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1066" text-anchor="middle">C perm</text>
+<rect x="720" y="1048" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1066" text-anchor="middle">X perm</text>
+<text x="8" y="1092" text-anchor="start" font-weight="bold">Data changes</text>
+<rect x="240" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="300" y="1092" text-anchor="middle" font-weight="bold">0</text>
+<rect x="360" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="420" y="1092" text-anchor="middle" font-weight="bold">0</text>
+<rect x="480" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="540" y="1092" text-anchor="middle" font-weight="bold">0</text>
+<rect x="600" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="660" y="1092" text-anchor="middle" font-weight="bold">0</text>
+<rect x="720" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="780" y="1092" text-anchor="middle" font-weight="bold">0</text>
+<rect x="8" y="1124" width="34" height="22" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="25" y="1140" text-anchor="middle">G</text>
+<text x="52" y="1140" text-anchor="start">SQL pre-filter</text>
+<rect x="428" y="1124" width="34" height="22" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="445" y="1140" text-anchor="middle">C</text>
+<text x="472" y="1140" text-anchor="start">cost gate EXPLAIN</text>
+<rect x="8" y="1152" width="34" height="22" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="25" y="1168" text-anchor="middle">D</text>
+<text x="52" y="1168" text-anchor="start">driver</text>
+<rect x="428" y="1152" width="34" height="22" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="445" y="1168" text-anchor="middle">X</text>
+<text x="472" y="1168" text-anchor="start">Postgres execution</text>
+<rect x="8" y="1180" width="34" height="22" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="25" y="1196" text-anchor="middle">P</text>
+<text x="52" y="1196" text-anchor="start">protocol</text>
+<rect x="428" y="1180" width="34" height="22" fill="#f5c9dc" stroke="#adb5bd"/>
+<text x="445" y="1196" text-anchor="middle">V</text>
+<text x="472" y="1196" text-anchor="start">input validation</text>
+<rect x="8" y="1208" width="34" height="22" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="25" y="1224" text-anchor="middle">S</text>
+<text x="52" y="1224" text-anchor="start">startup audit</text>
+<rect x="428" y="1208" width="34" height="22" fill="#ffffff" stroke="#adb5bd"/>
+<text x="445" y="1224" text-anchor="middle"></text>
+<text x="472" y="1224" text-anchor="start">allowed by design</text>
+</svg>
