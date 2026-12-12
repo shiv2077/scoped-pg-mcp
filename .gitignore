@@ -7,3 +7,4 @@ __pycache__/
 .pytest_cache/
 audit/
 *.pyc
+src/scoped_pg_mcp.egg-info/
