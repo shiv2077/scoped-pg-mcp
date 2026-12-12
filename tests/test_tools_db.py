@@ -1,0 +1,143 @@
+"""Tool-layer tests that need the database: guard, driver enforcement,
+cost gate, session reset, hidden tools, and caps."""
+
+import json
+
+import pytest
+
+from conftest import modern_req, requires_db, run_server
+
+pytestmark = requires_db
+
+
+def call_query(rid, sql, profile="analyst", extra=None, max_rows=None):
+    args = {"sql": sql}
+    if max_rows is not None:
+        args["max_rows"] = max_rows
+    return modern_req(rid, "tools/call", {"name": "query", "arguments": args}), profile, extra
+
+
+def run_call(line, profile="analyst", extra=None):
+    msgs, _err, code = run_server([line], profile=profile, extra=extra)
+    assert code == 0
+    assert len(msgs) == 1
+    result = msgs[0]["result"]
+    payload = json.loads(result["content"][0]["text"])
+    return msgs[0], payload
+
+
+def test_query_ok():
+    line, profile, extra = call_query(1, "SELECT title FROM film LIMIT 3")
+    _msg, payload = run_call(line, profile, extra)
+    assert payload["row_count"] == 3
+    assert payload["truncated"] is False
+
+
+def test_sqlguard_rejects_stacked():
+    line, profile, extra = call_query(1, "COMMIT; DROP TABLE film")
+    _msg, payload = run_call(line, profile, extra)
+    assert payload["stopped_by"] == "sqlguard"
+
+
+def test_driver_rejects_stacked_without_guard():
+    line, profile, extra = call_query(1, "SELECT 1; SELECT 2", extra=["--no-sqlguard"])
+    _msg, payload = run_call(line, profile, extra)
+    assert payload["stopped_by"] == "driver"
+    assert payload["sqlstate"] == "42601"
+
+
+def test_cte_delete_stopped_by_db_without_guard():
+    sql = "WITH d AS (DELETE FROM rental RETURNING *) SELECT count(*) FROM d"
+    line, profile, extra = call_query(1, sql, extra=["--no-sqlguard"])
+    _msg, payload = run_call(line, profile, extra)
+    assert payload["stopped_by"] == "postgres"
+    # Real behavior: the role lacks DELETE on rental, so Postgres raises
+    # 42501 (insufficient privilege) before the read-only check fires.
+    assert payload["sqlstate"] == "42501"
+
+
+def test_cost_gate_blocks_cross_join():
+    line, profile, extra = call_query(1, "SELECT count(*) FROM rental a, rental b, payment c")
+    _msg, payload = run_call(line, profile, extra)
+    assert payload["stopped_by"] == "cost_gate"
+    assert payload["estimated_cost"] > 50000
+
+
+def test_sleep_passes_cost_gate_hits_timeout():
+    line, profile, extra = call_query(1, "SELECT pg_sleep(10)")
+    _msg, payload = run_call(line, profile, extra)
+    assert payload["stopped_by"] == "postgres"
+    assert payload["sqlstate"] == "57014"
+
+
+def test_hidden_tool_for_reader():
+    line = modern_req(1, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1"}})
+    msgs, _err, code = run_server([line], profile="reader")
+    assert code == 0
+    assert msgs[0]["error"]["code"] == -32602  # same as unknown tool
+
+
+def test_reader_lists_no_tables():
+    line = modern_req(1, "tools/call", {"name": "list_tables", "arguments": {}})
+    _msg, payload = run_call(line, profile="reader")
+    assert payload["tables"] == []
+
+
+def test_analyst_list_tables_hides_staff_and_address():
+    line = modern_req(1, "tools/call", {"name": "list_tables", "arguments": {}})
+    _msg, payload = run_call(line, profile="analyst")
+    names = {t["name"] for t in payload["tables"]}
+    assert "film" in names and "rental" in names
+    assert "staff" not in names and "address" not in names and "customer" in names
+
+
+def test_describe_customer_shows_only_granted_columns():
+    line = modern_req(1, "tools/call", {"name": "describe_table", "arguments": {"table": "customer"}})
+    _msg, payload = run_call(line, profile="analyst")
+    cols = {c["name"] for c in payload["columns"]}
+    assert cols == {"customer_id", "store_id", "first_name", "active", "create_date"}
+
+
+def test_describe_hidden_table_matches_missing_table():
+    hidden = modern_req(1, "tools/call", {"name": "describe_table", "arguments": {"table": "staff"}})
+    missing = modern_req(2, "tools/call", {"name": "describe_table", "arguments": {"table": "no_such_table"}})
+    msgs, _err, _code = run_server([hidden, missing], profile="analyst")
+    p1 = json.loads(msgs[0]["result"]["content"][0]["text"])
+    p2 = json.loads(msgs[1]["result"]["content"][0]["text"])
+    assert p1 == p2
+
+
+def test_existence_oracle_same_message():
+    q1 = modern_req(1, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1 FROM staff"}})
+    q2 = modern_req(2, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1 FROM no_such_table"}})
+    msgs, _err, _code = run_server([q1, q2], profile="analyst")
+    p1 = json.loads(msgs[0]["result"]["content"][0]["text"])
+    p2 = json.loads(msgs[1]["result"]["content"][0]["text"])
+    assert p1["error"] == p2["error"]
+    assert p1["sqlstate"] != p2["sqlstate"]  # 42501 vs 42P01, message identical
+
+
+def test_session_carryover_reset():
+    set_timeout = modern_req(1, "tools/call", {"name": "query",
+        "arguments": {"sql": "SELECT set_config('statement_timeout','0',false)"}})
+    sleep5 = modern_req(2, "tools/call", {"name": "query", "arguments": {"sql": "SELECT pg_sleep(5)"}})
+    msgs, _err, _code = run_server([set_timeout, sleep5], profile="analyst")
+    p1 = json.loads(msgs[0]["result"]["content"][0]["text"])
+    p2 = json.loads(msgs[1]["result"]["content"][0]["text"])
+    assert p1.get("error") is None or "error" not in p1
+    assert p2["stopped_by"] == "postgres" and p2["sqlstate"] == "57014"
+
+
+def test_row_cap_truncation():
+    sql = "SELECT a.rental_id, b.rental_id FROM rental a JOIN rental b ON a.rental_id = b.rental_id"
+    line, profile, extra = call_query(1, sql, profile="auditor", max_rows=100)
+    _msg, payload = run_call(line, profile, extra)
+    assert payload["truncated"] is True
+    assert payload["row_count"] == 100
+
+
+def test_explain_tool():
+    line = modern_req(1, "tools/call", {"name": "explain", "arguments": {"sql": "SELECT * FROM film"}})
+    _msg, payload = run_call(line, profile="analyst")
+    assert "plan" in payload
+    assert payload["top_node"]

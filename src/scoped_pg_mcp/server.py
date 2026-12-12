@@ -1,19 +1,33 @@
 """Entry point: python -m scoped_pg_mcp --profile analyst
 
 Reads newline-delimited JSON-RPC from stdin, writes responses to stdout,
-logs to stderr (R1). Exits on stdin EOF (R2). With --profile fixed at
-startup, the privilege audit runs before any request is read (added with
-the profiles step); a failed audit exits with code 3.
+logs to stderr (R1). Exits on stdin EOF (R2). The profile is fixed at
+startup; the DSN comes from SCOPED_PG_MCP_DSN_<PROFILE>. The fail-closed
+privilege audit runs before any request is read; on drift the server prints
+each failed check to stderr and exits with code 3.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
+from datetime import datetime, timezone
 
-from . import db, jsonrpc, protocol, tools
+from . import db, protocol, tools
 from .profiles import PROFILES
+
+
+class AuditLog:
+    def __init__(self, path: str) -> None:
+        self._fh = open(path, "a", encoding="utf-8")
+
+    def write(self, record: dict) -> None:
+        record = dict(record)
+        record["ts"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self._fh.write(json.dumps(record, sort_keys=True) + "\n")
+        self._fh.flush()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -28,7 +42,6 @@ def main(argv: list[str] | None = None) -> int:
     if not dsn:
         print(f"error: {profile.dsn_env_var} is not set", file=sys.stderr)
         return 3
-    # Fail-closed privilege audit: refuse to serve any request on drift.
     try:
         failures = db.run_privilege_audit(dsn, profile)
     except Exception as exc:
@@ -39,9 +52,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"privilege audit failed: {failure}", file=sys.stderr)
         return 3
 
+    audit_log = AuditLog(args.audit_log) if args.audit_log else None
+    ctx = tools.ToolContext(
+        dsn=dsn, profile=profile, use_sqlguard=not args.no_sqlguard,
+        audit_sink=audit_log.write if audit_log else None,
+    )
+
     proto = protocol.Protocol(
-        list_tools=lambda: tools.list_tools(args.profile),
-        call_tool=lambda name, arguments: tools.call_tool(args.profile, name, arguments),
+        list_tools=lambda: tools.list_tools(ctx),
+        call_tool=lambda name, arguments: _call(proto, ctx, name, arguments),
     )
 
     out = sys.stdout
@@ -53,7 +72,13 @@ def main(argv: list[str] | None = None) -> int:
         if response is not None:
             out.write(response + "\n")
             out.flush()
+    ctx.session.close()
     return 0
+
+
+def _call(proto: protocol.Protocol, ctx: tools.ToolContext, name: str, arguments: dict) -> tuple[dict, bool]:
+    result = tools.call_tool(ctx, name, arguments, revision=proto.last_revision)
+    return result.payload, result.is_error
 
 
 if __name__ == "__main__":

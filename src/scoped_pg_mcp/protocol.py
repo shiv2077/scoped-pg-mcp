@@ -58,6 +58,7 @@ class Protocol:
         self._list_tools = list_tools
         self._call_tool = call_tool
         self._legacy_mode = False
+        self.last_revision = MODERN_VERSION
 
     def handle_line(self, line: str) -> str | None:
         try:
@@ -85,6 +86,7 @@ class Protocol:
 
         if method == "initialize":
             self._legacy_mode = True
+            self.last_revision = LEGACY_VERSION
             return self._respond(rid, self._handle_initialize(params))
 
         if self._legacy_mode:
@@ -114,6 +116,7 @@ class Protocol:
             # R4: required per-request fields missing is -32602.
             return ({}, INVALID_PARAMS, "missing required _meta protocol fields", None)
         requested = meta[META_PROTOCOL_VERSION]
+        self.last_revision = requested if requested in SUPPORTED_VERSIONS else MODERN_VERSION
         if requested != MODERN_VERSION:
             # R5: unsupported version -> -32022 with supported/requested.
             return (

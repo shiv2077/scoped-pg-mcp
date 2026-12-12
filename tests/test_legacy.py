@@ -25,7 +25,7 @@ def test_initialize_flow():
         INITIALIZE,
         INITIALIZED,
         req(2, "tools/list"),
-        req(3, "tools/call", {"name": "echo", "arguments": {"text": "legacy"}}),
+        req(3, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 2 AS two"}}),
         req(4, "ping"),
     ]
     msgs, _, code = run_server(lines)
@@ -38,9 +38,9 @@ def test_initialize_flow():
     assert init_result["serverInfo"]["name"] == "scoped-pg-mcp"
     assert "resultType" not in init_result  # legacy has no resultType (R14)
     tools = msgs[1]["result"]["tools"]
-    assert any(t["name"] == "echo" for t in tools)
+    assert "query" in {t["name"] for t in tools}
     payload = json.loads(msgs[2]["result"]["content"][0]["text"])
-    assert payload == {"echo": "legacy"}
+    assert payload["rows"] == [[2]]
 
 
 def test_initialize_selects_legacy_for_process():
@@ -71,7 +71,7 @@ def test_legacy_unknown_method():
 
 def test_legacy_tool_validation_error_is_tool_error():
     lines = [INITIALIZE, INITIALIZED,
-             req(2, "tools/call", {"name": "echo", "arguments": {"bad": True}})]
+             req(2, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1", "max_rows": 0}})]
     msgs, _, _ = run_server(lines)
     validate(msgs[-1])
     assert "error" not in msgs[-1]

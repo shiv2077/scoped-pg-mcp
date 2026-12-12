@@ -27,19 +27,21 @@ def test_discover():
 def test_tools_list_schema_valid():
     msgs, _, _ = run_server([modern_req(1, "tools/list")])
     validate(msgs[0])
-    tools = msgs[0]["result"]["tools"]
-    assert any(t["name"] == "echo" for t in tools)
-    assert "inputSchema" in tools[0]
+    names = {t["name"] for t in msgs[0]["result"]["tools"]}
+    assert names == {"list_tables", "describe_table", "query", "explain"}
+    assert "inputSchema" in msgs[0]["result"]["tools"][0]
 
 
 def test_tools_call_with_meta():
-    call = modern_req(2, "tools/call", {"name": "echo", "arguments": {"text": "hi"}})
+    call = modern_req(2, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1 AS one"}})
     msgs, _, _ = run_server([call])
     validate(msgs[0])
     result = msgs[0]["result"]
     assert result.get("isError", False) is not True
     payload = json.loads(result["content"][0]["text"])
-    assert payload == {"echo": "hi"}
+    assert payload["columns"] == ["one"]
+    assert payload["rows"] == [[1]]
+    assert payload["row_count"] == 1
     assert result["structuredContent"] == payload
 
 
@@ -80,7 +82,7 @@ def test_notification_gets_no_response():
 
 
 def test_validation_error_is_tool_error_not_protocol_error():
-    call = modern_req(1, "tools/call", {"name": "echo", "arguments": {"wrong": 1}})
+    call = modern_req(1, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1", "max_rows": 10000}})
     msgs, _, _ = run_server([call])
     validate(msgs[0])
     assert "error" not in msgs[0]

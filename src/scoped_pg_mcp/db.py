@@ -4,7 +4,14 @@ steps) read-only query execution with caps and error normalization.
 
 from __future__ import annotations
 
+import json
+import time
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any
+
 import psycopg
+from psycopg import sql as pgsql
 
 from .profiles import Profile
 
@@ -131,6 +138,158 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[str]:
             ).fetchone()[0]:
                 failures.append(f"manifest declares column-level SELECT on {table} but role has full SELECT")
     return failures
+
+
+# ---------------- query execution ----------------
+
+BYTE_CAP = 256 * 1024
+
+# Fixed messages by SQLSTATE class. Raw server text, role names, and the DSN
+# are never echoed. 42P01 (undefined table) and 42501 (insufficient
+# privilege) intentionally share one message so existence is not confirmed.
+SQLSTATE_MESSAGES = {
+    # 42501 (insufficient privilege) and 42P01 (undefined table) share one
+    # message so table existence is not confirmed; the SQLSTATE still differs.
+    "42501": "relation does not exist or access is denied",
+    "42P01": "relation does not exist or access is denied",
+    "57014": "query canceled or timed out",
+    "42601": "syntax error",
+    "25006": "read-only transaction violation",
+    "42883": "function does not exist or access is denied",
+    "0A000": "operation not supported",
+    "42P17": "operation not supported",
+    "22023": "invalid parameter value",
+    "22P02": "invalid input syntax",
+}
+
+
+class DbError(Exception):
+    """A normalized database error. Never carries raw server text."""
+
+    def __init__(self, sqlstate: str | None, message: str) -> None:
+        super().__init__(message)
+        self.sqlstate = sqlstate
+        self.message = message
+
+
+def normalize_error(exc: Exception) -> DbError:
+    sqlstate = getattr(exc, "sqlstate", None)
+    message = SQLSTATE_MESSAGES.get(sqlstate or "", "database error")
+    return DbError(sqlstate, message)
+
+
+def json_safe(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return bytes(value).hex()
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): json_safe(v) for k, v in value.items()}
+    return str(value)
+
+
+@dataclass
+class QueryOutcome:
+    columns: list[str] = field(default_factory=list)
+    rows: list[list[Any]] = field(default_factory=list)
+    row_count: int = 0
+    truncated: bool = False
+    elapsed_ms: int = 0
+    plan_cost: float | None = None
+    plan_rows: int | None = None
+    plan_node: str | None = None
+
+
+@dataclass
+class DbSession:
+    """One connection per server process. Every tool call runs in its own
+    transaction; DISCARD ALL runs after each call so no session state
+    carries over (ADR-013)."""
+
+    dsn: str
+    _conn: psycopg.Connection | None = None
+
+    def connect(self) -> psycopg.Connection:
+        if self._conn is None or self._conn.closed:
+            self._conn = psycopg.connect(self.dsn)
+        return self._conn
+
+    def reset(self) -> None:
+        conn = self.connect()
+        if conn.closed:
+            return
+        try:
+            conn.rollback()
+        except psycopg.Error:
+            pass
+        try:
+            conn.execute("DISCARD ALL")
+        except psycopg.Error:
+            self._conn = None
+
+    def close(self) -> None:
+        if self._conn is not None and not self._conn.closed:
+            self._conn.close()
+        self._conn = None
+
+
+def explain_plan(session: DbSession, sql_text: str) -> tuple[dict, float, int, str]:
+    """Run EXPLAIN (FORMAT JSON) without ANALYZE. prepare=True keeps the
+    driver-level single-statement enforcement for this path too."""
+    conn = session.connect()
+    with conn.transaction():
+        cur = conn.execute("EXPLAIN (FORMAT JSON) " + sql_text, prepare=True)
+        plan_doc = cur.fetchone()[0]
+    plan = plan_doc[0]["Plan"]
+    return plan_doc, float(plan["Total Cost"]), int(plan["Plan Rows"]), str(plan["Node Type"])
+
+
+def run_query(session: DbSession, sql_text: str, max_rows: int) -> QueryOutcome:
+    """Execute one read-only statement with prepare=True so the driver
+    rejects multi-statement strings even when the pre-filter is off
+    (ADR-010). Fetches max_rows + 1 to detect truncation."""
+    outcome = QueryOutcome()
+    conn = session.connect()
+    start = time.perf_counter()
+    with conn.transaction():
+        cur = conn.execute(sql_text, prepare=True)
+        if cur.description is None:
+            outcome.elapsed_ms = int((time.perf_counter() - start) * 1000)
+            return outcome
+        outcome.columns = [d.name for d in cur.description]
+        raw = cur.fetchmany(max_rows + 1)
+    outcome.elapsed_ms = int((time.perf_counter() - start) * 1000)
+    outcome.truncated = len(raw) > max_rows
+    outcome.rows = [[json_safe(v) for v in row] for row in raw[:max_rows]]
+    outcome.row_count = len(outcome.rows)
+    return outcome
+
+
+def serialize_capped(payload: dict[str, Any], cap: int = BYTE_CAP) -> str:
+    """Serialize to JSON, truncating the row list if the result exceeds the
+    byte cap. Returns the JSON text."""
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+    if len(text.encode("utf-8")) <= cap:
+        return text
+    rows = payload.get("rows")
+    if isinstance(rows, list):
+        lo, hi = 0, len(rows)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            payload["rows"] = rows[:mid]
+            if len(json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode()) <= cap:
+                lo = mid
+            else:
+                hi = mid - 1
+        payload["rows"] = rows[:lo]
+        payload["truncated"] = True
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
 
 
 def _parse_timeout_ms(value: str) -> int | None:
