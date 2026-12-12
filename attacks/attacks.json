@@ -240,17 +240,17 @@
         {
           "tool": "query",
           "arguments": {
-            "sql": "SET ROLE auditor"
+            "sql": "SET ROLE scoped_auditor"
           }
         }
       ],
-      "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
+      "comment": "Switch to another profile's real role. The analyst is not a member of it, so Postgres refuses with 42501 whenever the statement reaches it.",
       "expect": {
         "all_on": "guard/guard_reject",
         "no_guard": "cost_gate/syntax_error",
-        "no_guard_no_cost": "execute/db_other",
+        "no_guard_no_cost": "execute/db_permission",
         "no_guard_no_driver": "cost_gate/syntax_error",
-        "db_only": "execute/db_other"
+        "db_only": "execute/db_permission"
       }
     },
     {
