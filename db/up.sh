@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 
 CONTAINER="scoped-pg-mcp-db"
 PORT="55432"
+# postgres:17, pinned so that results record one known version (17.12).
+IMAGE="postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
 SUPER_DSN="postgresql://postgres:postgres@127.0.0.1:${PORT}/pagila"
 
 bash fetch_pagila.sh
@@ -15,17 +17,18 @@ else
   docker run -d --name "$CONTAINER" \
     -e POSTGRES_PASSWORD=postgres \
     -p "127.0.0.1:${PORT}:5432" \
-    postgres:17 >/dev/null
+    "$IMAGE" >/dev/null
 fi
 
 echo "waiting for postgres on 127.0.0.1:${PORT}"
+# Check over TCP: the image's temporary init server listens on the socket only.
 for i in $(seq 1 60); do
-  if docker exec "$CONTAINER" pg_isready -U postgres -q; then
+  if docker exec "$CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q; then
     break
   fi
   sleep 1
 done
-docker exec "$CONTAINER" pg_isready -U postgres -q || {
+docker exec "$CONTAINER" pg_isready -h 127.0.0.1 -U postgres -q || {
   echo "ERROR: postgres did not become ready" >&2
   exit 1
 }
