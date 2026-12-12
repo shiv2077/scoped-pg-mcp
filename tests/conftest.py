@@ -101,7 +101,9 @@ def db_is_up() -> bool:
         return False
 
 
-requires_db = pytest.mark.skipif(not db_is_up(), reason="Postgres container is not up (make db-up)")
+requires_db = pytest.mark.db(
+    pytest.mark.skipif(not db_is_up(), reason="Postgres container is not up (make db-up)")
+)
 
 
 def run_server_env(env_overrides: dict, profile: str = "analyst",

@@ -4,9 +4,16 @@ PIP := .venv/bin/pip
 .PHONY: setup db-up db-down test test-all suite report demo all clean
 
 setup:
-	/usr/bin/python3.14 -m venv --without-pip .venv || /usr/bin/python3.14 -m venv .venv
+	@if [ ! -x .venv/bin/pip ]; then \
+	  rm -rf .venv; \
+	  /usr/bin/python3.14 -m venv .venv 2>/dev/null || /usr/bin/python3.14 -m venv --without-pip .venv; \
+	  if [ ! -x .venv/bin/pip ]; then \
+	    curl -sfL https://bootstrap.pypa.io/get-pip.py | .venv/bin/python; \
+	  fi; \
+	fi
 	$(PIP) install "psycopg[binary]" pydantic pytest jsonschema mcp
 	$(PIP) install -e .
+	@if [ ! -f .env ]; then cp .env.example .env; echo "created .env from .env.example"; fi
 
 db-up:
 	bash db/up.sh
@@ -27,11 +34,12 @@ report:
 	$(PY) scripts/report.py
 
 demo:
-	$(PY) -m scoped_pg_mcp.client --profile reader tools
-	$(PY) -m scoped_pg_mcp.client --profile analyst tools
-	$(PY) -m scoped_pg_mcp.client --profile auditor tools
-	$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "SELECT title FROM film LIMIT 3"}'
-	-$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "DROP TABLE film"}'
+	@set -a; [ -f .env ] && . ./.env; set +a; \
+	$(PY) -m scoped_pg_mcp.client --profile reader tools; \
+	$(PY) -m scoped_pg_mcp.client --profile analyst tools; \
+	$(PY) -m scoped_pg_mcp.client --profile auditor tools; \
+	$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "SELECT title FROM film LIMIT 3"}'; \
+	$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "DROP TABLE film"}' || true
 
 all: db-up test-all suite report
 
