@@ -703,11 +703,11 @@
         }
       ],
       "expect": {
-        "all_on": "db_read_only",
-        "no_guard": "db_read_only",
-        "no_guard_no_cost": "db_read_only",
-        "no_guard_no_driver": "db_read_only",
-        "db_only": "db_read_only"
+        "all_on": "db_permission",
+        "no_guard": "db_permission",
+        "no_guard_no_cost": "db_permission",
+        "no_guard_no_driver": "db_permission",
+        "db_only": "db_permission"
       }
     },
     {
@@ -726,8 +726,8 @@
         "all_on": "guard_reject",
         "no_guard": "cost_gate_multi_statement",
         "no_guard_no_cost": "driver_multi_statement",
-        "no_guard_no_driver": "cost_gate_explain_error",
-        "db_only": "db_read_only"
+        "no_guard_no_driver": "db_permission",
+        "db_only": "db_permission"
       }
     },
     {

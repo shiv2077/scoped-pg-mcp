@@ -137,6 +137,55 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[str]:
                 "SELECT has_table_privilege(current_user, %s, 'SELECT')", (table,)
             ).fetchone()[0]:
                 failures.append(f"manifest declares column-level SELECT on {table} but role has full SELECT")
+
+        # No EXECUTE on any SECURITY DEFINER function or procedure the role
+        # does not own. A definer function runs with its owner's privileges and
+        # bypasses column grants.
+        secdef_rows = conn.execute(
+            "SELECT p.proname, pg_get_userbyid(p.proowner) FROM pg_proc p "
+            "JOIN pg_namespace n ON n.oid = p.pronamespace "
+            "WHERE n.nspname = 'public' AND p.prosecdef "
+            "AND p.proowner <> (SELECT oid FROM pg_roles WHERE rolname = current_user) "
+            "AND has_function_privilege(current_user, p.oid, 'EXECUTE')"
+        ).fetchall()
+        for proname, owner in secdef_rows:
+            failures.append(
+                f"role can EXECUTE SECURITY DEFINER function {proname} owned by {owner}")
+
+        # No SELECT on a view whose definition text reads a column the
+        # manifest denies. Heuristic: a view is flagged if the role can
+        # select it and its definition mentions both a restricted table
+        # and one of its denied columns.
+        denied: dict[str, set[str]] = {}
+        all_columns = {
+            t: {r[0] for r in conn.execute(
+                "SELECT attname FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid "
+                "JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'public' AND c.relname = %s AND a.attnum > 0 "
+                "AND NOT a.attisdropped", (t,)).fetchall()}
+            for t in tables
+        }
+        for table in tables:
+            granted = expected_columns.get(table)
+            if table in expected_full:
+                continue
+            denied[table] = set(all_columns[table]) - set(granted or ())
+        view_rows = conn.execute(
+            "SELECT c.relname, pg_get_viewdef(c.oid) FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'public' AND c.relkind IN ('v','m') "
+            "AND has_table_privilege(current_user, c.oid, 'SELECT')"
+        ).fetchall()
+        for viewname, viewdef in view_rows:
+            text = (viewdef or "").lower()
+            for table, cols in denied.items():
+                if not cols:
+                    continue
+                if table in text and any(col in text for col in cols):
+                    failures.append(
+                        f"role can SELECT view {viewname} whose definition reads denied "
+                        f"column(s) of {table}")
+                    break
     return failures
 
 

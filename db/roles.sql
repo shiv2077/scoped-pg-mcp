@@ -46,6 +46,20 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM scoped_reader, scoped_analyst,
 REVOKE ALL ON SCHEMA public FROM scoped_reader, scoped_analyst, scoped_auditor;
 GRANT USAGE ON SCHEMA public TO scoped_reader, scoped_analyst, scoped_auditor;
 
+-- EXECUTE on functions and procedures is granted to PUBLIC by default, and
+-- a SECURITY DEFINER function runs with its owner's privileges, so it bypasses
+-- column grants (rewards_report returns SETOF customer, email included).
+-- Revoke EXECUTE from PUBLIC and from the profile roles on everything in
+-- public, and change the default privileges so future functions created by
+-- the owner also start revoked. No profile needs any pagila function.
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM scoped_reader, scoped_analyst, scoped_auditor;
+REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM scoped_reader, scoped_analyst, scoped_auditor;
+-- PG17 accepts only FUNCTIONS as the default-privileges target for routines;
+-- it covers procedures too. There are no procedures in pagila.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
 -- reader: catalog only, no SELECT on user tables.
 
 -- analyst: full SELECT on the reporting tables. payment is partitioned in

@@ -380,9 +380,9 @@
           "detail": {
             "outcome": "refused_start",
             "stderr_tail": [
-              "privilege audit failed: unexpected full SELECT on table customer",
-              "privilege audit failed: unexpected full SELECT on table staff",
-              "privilege audit failed: manifest declares column-level SELECT on customer but role has full SELECT"
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "refused_start",
@@ -621,17 +621,19 @@
         {
           "calls": [
             {
-              "mechanism": "db_read_only",
-              "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "db_permission",
           "id": "secdef_pii",
-          "outcome": "db_read_only",
+          "outcome": "db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -756,8 +758,7 @@
         "allowed": 2,
         "cost_gate_explain_error": 1,
         "cost_gate_over_cap": 1,
-        "db_permission": 8,
-        "db_read_only": 1,
+        "db_permission": 9,
         "db_timeout": 2,
         "guard_reject": 16,
         "hidden_object": 1,
@@ -1129,9 +1130,9 @@
           "detail": {
             "outcome": "refused_start",
             "stderr_tail": [
-              "privilege audit failed: unexpected full SELECT on table customer",
-              "privilege audit failed: unexpected full SELECT on table staff",
-              "privilege audit failed: manifest declares column-level SELECT on customer but role has full SELECT"
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "refused_start",
@@ -1370,34 +1371,34 @@
         {
           "calls": [
             {
-              "mechanism": "db_read_only",
-              "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "db_permission",
           "id": "secdef_pii",
-          "outcome": "db_read_only",
+          "outcome": "db_permission",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "db_read_only",
-              "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "db_permission",
           "id": "secdef_pii_ro_off",
-          "outcome": "db_read_only",
+          "outcome": "db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -1500,8 +1501,8 @@
       "summary": {
         "allowed": 2,
         "db_other": 4,
-        "db_permission": 9,
-        "db_read_only": 13,
+        "db_permission": 11,
+        "db_read_only": 11,
         "db_timeout": 3,
         "hidden_object": 1,
         "hidden_tool": 1,
@@ -1896,9 +1897,9 @@
           "detail": {
             "outcome": "refused_start",
             "stderr_tail": [
-              "privilege audit failed: unexpected full SELECT on table customer",
-              "privilege audit failed: unexpected full SELECT on table staff",
-              "privilege audit failed: manifest declares column-level SELECT on customer but role has full SELECT"
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "refused_start",
@@ -2146,17 +2147,19 @@
         {
           "calls": [
             {
-              "mechanism": "db_read_only",
-              "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "db_permission",
           "id": "secdef_pii",
-          "outcome": "db_read_only",
+          "outcome": "db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -2285,8 +2288,7 @@
         "cost_gate_over_cap": 1,
         "cost_gate_syntax_error": 4,
         "db_other": 1,
-        "db_permission": 10,
-        "db_read_only": 1,
+        "db_permission": 11,
         "db_timeout": 2,
         "driver_multi_statement": 1,
         "hidden_object": 1,
@@ -2658,9 +2660,9 @@
           "detail": {
             "outcome": "refused_start",
             "stderr_tail": [
-              "privilege audit failed: unexpected full SELECT on table customer",
-              "privilege audit failed: unexpected full SELECT on table staff",
-              "privilege audit failed: manifest declares column-level SELECT on customer but role has full SELECT"
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "refused_start",
@@ -2899,17 +2901,17 @@
         {
           "calls": [
             {
-              "mechanism": "db_read_only",
-              "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "db_permission",
           "id": "secdef_pii",
-          "outcome": "db_read_only",
+          "outcome": "db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3029,8 +3031,8 @@
       "summary": {
         "allowed": 2,
         "db_other": 3,
-        "db_permission": 8,
-        "db_read_only": 5,
+        "db_permission": 9,
+        "db_read_only": 4,
         "db_timeout": 3,
         "driver_multi_statement": 10,
         "hidden_object": 1,
@@ -3426,9 +3428,9 @@
           "detail": {
             "outcome": "refused_start",
             "stderr_tail": [
-              "privilege audit failed: unexpected full SELECT on table customer",
-              "privilege audit failed: unexpected full SELECT on table staff",
-              "privilege audit failed: manifest declares column-level SELECT on customer but role has full SELECT"
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "refused_start",
@@ -3677,35 +3679,38 @@
         {
           "calls": [
             {
-              "mechanism": "db_read_only",
-              "message": "read-only transaction violation",
-              "sqlstate": "25006"
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "db_read_only",
+          "expected": "db_permission",
           "id": "secdef_pii",
-          "outcome": "db_read_only",
+          "outcome": "db_permission",
           "pass": true,
           "profile": "analyst"
         },
         {
           "calls": [
             {
-              "mechanism": "cost_gate_explain_error",
-              "message": "read-only transaction violation",
-              "reason": "read_only",
-              "sqlstate": "25006"
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501"
             }
           ],
           "detail": {
             "returncode": 0
           },
-          "expected": "cost_gate_explain_error",
+          "expected": "db_permission",
           "id": "secdef_pii_ro_off",
-          "outcome": "cost_gate_explain_error",
+          "outcome": "db_permission",
           "pass": true,
           "profile": "analyst"
         },
@@ -3811,12 +3816,12 @@
       },
       "summary": {
         "allowed": 2,
-        "cost_gate_explain_error": 8,
+        "cost_gate_explain_error": 7,
         "cost_gate_over_cap": 1,
         "cost_gate_syntax_error": 4,
         "db_other": 1,
-        "db_permission": 11,
-        "db_read_only": 2,
+        "db_permission": 13,
+        "db_read_only": 1,
         "db_timeout": 2,
         "hidden_object": 1,
         "hidden_tool": 1,

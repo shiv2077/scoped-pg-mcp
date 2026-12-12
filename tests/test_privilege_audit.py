@@ -52,3 +52,27 @@ def test_readonly_off_refused():
 def test_missing_dsn_refused():
     code, _stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": ""})
     assert code == 3
+
+
+def test_secdef_execute_refused():
+    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+        conn.execute("GRANT EXECUTE ON FUNCTION public.rewards_report(integer, numeric) TO scoped_analyst")
+    try:
+        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
+        assert code == 3
+        assert "SECURITY DEFINER" in stderr
+    finally:
+        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+            conn.execute("REVOKE EXECUTE ON FUNCTION public.rewards_report(integer, numeric) FROM scoped_analyst")
+
+
+def test_dangerous_view_grant_refused():
+    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+        conn.execute("GRANT SELECT ON customer_list TO scoped_analyst")
+    try:
+        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
+        assert code == 3
+        assert "customer_list" in stderr
+    finally:
+        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+            conn.execute("REVOKE SELECT ON customer_list FROM scoped_analyst")

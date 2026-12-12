@@ -342,13 +342,13 @@
     },
     {
       "duration_bucket": "<2s",
-      "estimated_cost": 0.3,
-      "estimated_rows": 5,
+      "estimated_cost": null,
+      "estimated_rows": null,
       "id": "secdef_pii#0",
-      "mechanism": "db_read_only",
+      "mechanism": "db_permission",
       "profile": "analyst",
-      "sqlstate": "25006",
-      "top_node": "Limit"
+      "sqlstate": "42501",
+      "top_node": null
     },
     {
       "duration_bucket": "<2s",
