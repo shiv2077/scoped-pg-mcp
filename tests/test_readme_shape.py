@@ -1,0 +1,46 @@
+"""README length, section order, links and style."""
+
+import re
+
+from conftest import ROOT
+
+README = (ROOT / "README.md").read_text()
+CODE = re.compile(r"```.*?```", re.S)
+PROSE = CODE.sub("", README)
+SECTIONS = ["Threat model", "Measured results", "How the numbers were made", "Design decisions", "Using it",
+            "Operations", "Known limitations", "Roadmap", "Repository layout", "Licences and related work"]
+
+
+def slugs(text: str) -> set[str]:
+    heads = re.findall(r"^#+ (.+)$", CODE.sub("", text), re.M)
+    return {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in heads}
+
+
+def test_length():
+    assert 1500 <= len(README.split()) <= 2300
+
+
+def test_section_order():
+    assert re.findall(r"^## (.+)$", PROSE, re.M) == SECTIONS
+
+
+def test_relative_links_resolve():
+    for name in ("README.md", "spec/SOURCES.md", "examples/clients/README.md", "docs/WHITEBOARD.md"):
+        source = ROOT / name
+        for target in re.findall(r"\]\(([^)\s]+)\)", CODE.sub("", source.read_text())):
+            if target.startswith("http"):
+                continue
+            path, _, anchor = target.partition("#")
+            file = (source.parent / path).resolve() if path else source
+            assert file.exists(), f"{name}: {target}"
+            assert not anchor or anchor in slugs(file.read_text()), f"{name}: {target}"
+
+
+def test_code_lines_fit():
+    assert [ln for block in CODE.findall(README) for ln in block.splitlines() if len(ln) > 100] == []
+
+
+def test_style():
+    assert "—" not in README
+    text = re.sub(r"`[^`]*`|\]\([^)]*\)", "", PROSE)
+    assert [ln for ln in text.splitlines() if ";" in ln] == []
