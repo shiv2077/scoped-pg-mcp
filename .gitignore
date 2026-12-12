@@ -1,0 +1,9 @@
+.venv/
+.env
+.env.local
+db/pagila-*.sql
+results/timing/
+__pycache__/
+.pytest_cache/
+audit/
+*.pyc
