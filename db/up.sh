@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Start the Postgres container, load Pagila, apply roles. Idempotent.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+CONTAINER="scoped-pg-mcp-db"
+PORT="55432"
+SUPER_DSN="postgresql://postgres:postgres@127.0.0.1:${PORT}/pagila"
+
+bash fetch_pagila.sh
+
+if docker ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+  docker start "$CONTAINER" >/dev/null
+else
+  docker run -d --name "$CONTAINER" \
+    -e POSTGRES_PASSWORD=postgres \
+    -p "127.0.0.1:${PORT}:5432" \
+    postgres:17 >/dev/null
+fi
+
+echo "waiting for postgres on 127.0.0.1:${PORT}"
+for i in $(seq 1 60); do
+  if docker exec "$CONTAINER" pg_isready -U postgres -q; then
+    break
+  fi
+  sleep 1
+done
+docker exec "$CONTAINER" pg_isready -U postgres -q || {
+  echo "ERROR: postgres did not become ready" >&2
+  exit 1
+}
+
+# Create the pagila database if missing.
+if ! docker exec "$CONTAINER" psql -U postgres -tAc \
+    "SELECT 1 FROM pg_database WHERE datname = 'pagila'" | grep -q 1; then
+  docker exec "$CONTAINER" psql -U postgres -qc "CREATE DATABASE pagila"
+fi
+
+# Load pagila only once (idempotent: keyed on the film table existing).
+if ! docker exec "$CONTAINER" psql -U postgres -d pagila -tAc \
+    "SELECT 1 FROM information_schema.tables WHERE table_name = 'film'" | grep -q 1; then
+  echo "loading pagila schema and data"
+  docker exec -i "$CONTAINER" psql -U postgres -d pagila -v ON_ERROR_STOP=1 -q \
+    -f /dev/stdin < pagila-schema.sql
+  docker exec -i "$CONTAINER" psql -U postgres -d pagila -v ON_ERROR_STOP=1 -q \
+    -f /dev/stdin < pagila-data.sql
+fi
+
+echo "applying roles"
+docker exec -i "$CONTAINER" psql -U postgres -d pagila -v ON_ERROR_STOP=1 -q \
+  -f /dev/stdin < roles.sql
+
+echo "db up: ${SUPER_DSN}"
