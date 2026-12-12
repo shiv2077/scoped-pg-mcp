@@ -5,6 +5,7 @@ results/timing/ (gitignored)."""
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -311,7 +312,36 @@ def compatibility() -> dict:
                           timeout=60, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
     version = json.loads(next(l for l in proc.stdout.splitlines() if l.startswith("{")))["version"]
     rows.append({
-        "client": "official mcp SDK 2.3.0", "server": "scoped-pg-mcp (dual-era)",
+        "client": "official mcp SDK 2.3.0 (python)", "server": "scoped-pg-mcp (dual-era)",
         "negotiated": version, "result": "pass",
     })
+    # Independent TypeScript SDK, if node and the package are available.
+    ts_dir = Path("/tmp/tsclient")
+    if shutil.which("node") and (ts_dir / "node_modules" / "@modelcontextprotocol" / "sdk").exists():
+        script = (
+            "import { Client } from '@modelcontextprotocol/sdk/client/index.js';\n"
+            "import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';\n"
+            "const t = new StdioClientTransport({command: " + repr(str(VENV_PY)) + ",\n"
+            "  args: ['-m','scoped_pg_mcp','--profile','analyst'],\n"
+            "  env: {...process.env, SCOPED_PG_MCP_DSN_ANALYST: " + repr(PROFILE_DSNS['analyst']) + ",\n"
+            "        PYTHONPATH: " + repr(str(ROOT / 'src')) + "}});\n"
+            "const c = new Client({name: 'ts-probe', version: '0.1.0'});\n"
+            "await c.connect(t);\n"
+            "const tools = await c.listTools();\n"
+            "console.log(JSON.stringify({tools: tools.tools.length}));\n"
+            "await c.close();\n"
+        )
+        proc = subprocess.run(["node", "--input-type=module", "-e", script],
+                              capture_output=True, text=True, timeout=60, cwd=ts_dir)
+        ok = proc.returncode == 0 and '"tools":4' in proc.stdout
+        rows.append({
+            "client": "official TS SDK 1.32.2 (node, legacy only)",
+            "server": "scoped-pg-mcp (dual-era)",
+            "negotiated": "2025-11-25", "result": "pass" if ok else "fail",
+        })
+    else:
+        rows.append({
+            "client": "official TS SDK (node)", "server": "scoped-pg-mcp (dual-era)",
+            "negotiated": "not available", "result": "skip",
+        })
     return {"rows": rows}

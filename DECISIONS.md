@@ -68,16 +68,16 @@ Consequences: `superuser_dsn` and `extra_grant` both refuse to start. `roles.sql
 ## ADR-010 Single-statement enforcement at the driver
 
 Context: psycopg's `execute()` without parameters runs several statements in one string; that is the reference server's bypass class.
-Decision: user SQL runs with `prepare=True`, which uses the extended protocol; Postgres rejects multi-statement strings with SQLSTATE 42601.
+Decision: user SQL runs with `prepare=True`, which uses the extended protocol; Postgres rejects multi-statement strings with SQLSTATE 42601 and the message "cannot insert multiple commands into a prepared statement".
 Rejected alternatives: relying on the pre-filter, wrapping in a transaction and hoping.
-Consequences: `SELECT 1; SELECT 2` and `COMMIT; DROP TABLE film` fail at the driver with the pre-filter off. `prepare=True` also works for `EXPLAIN`, so the explain path is covered too. Real behavior: `prepare=True` also rejects single utility statements (`DROP`, `COPY`, `SET`) with 42601, so `drop_table`, `copy_program`, and `set_role` are stopped at the driver when the filter is off.
+Consequences: measured in the ablation matrix, `driver_multi_statement` is the stop only in `no_guard_no_cost`. In `no_guard` the cost gate's `EXPLAIN` prefix rejects the stacked string first (`cost_gate_explain_error`, 42601), so the driver is the second line, not the first. In `db_only` (plain `execute`) the stacked string runs and Postgres stops the write with `db_read_only` (25006) because `default_transaction_read_only=on` is a session setting that survives `COMMIT`. `prepare=True` also works for `EXPLAIN`, so the explain path is covered; a single utility statement under `prepare=True` reaches Postgres and fails with 25006 (`db_read_only`), not at the driver.
 
 ## ADR-011 Cost gate
 
 Context: expensive queries should be rejected before execution.
 Decision: before `query` runs, `EXPLAIN (FORMAT JSON)` estimates the top node's `Total Cost`; above `max_plan_cost` (50,000 analyst, 500,000 auditor) the call returns an error with the estimate. The statement timeout stays as the hard limit.
 Rejected alternatives: no cost gate, a wall-clock pre-check.
-Consequences: planner cost is not time. `cost_cross_join` (estimated 43 billion) is stopped by the gate, while `pg_sleep(10)` (estimated cost 0.0) passes the gate and is stopped by the 2 s timeout (57014). Estimates can be wrong in both directions, so the timeout stays.
+Consequences: planner cost is not time. `cost_cross_join` (estimated 43 billion) is stopped by `cost_gate_over_cap`, while `pg_sleep(10)` (estimated cost 0.0) passes the gate and is stopped by the 2 s timeout (`db_timeout`, 57014). Estimates can be wrong in both directions, so the timeout stays. Measured side effect: because the gate prepends `EXPLAIN (FORMAT JSON)`, utility statements (`DROP`, `COMMIT`, `COPY`, `SET`) fail in the gate with a 42601 syntax error before execution; the suite credits these as `cost_gate_explain_error`, and with the gate off (`no_guard_no_cost`) single utility statements reach Postgres and fail as `db_read_only` (25006).
 
 ## ADR-012 Error normalization
 
@@ -105,11 +105,18 @@ Consequences: the log is useful for review; storing the SQL text is a privacy tr
 Context: the downloaded 2026-07-28 spec and schema add requirements the initial plan did not list.
 Decision: follow the spec. Differences implemented: (1) every modern result carries `resultType: "complete"`, and `server/discover` and `tools/list` also require `ttlMs` and `cacheScope` (we send `ttlMs: 0`, `cacheScope: "private"`); (2) modern requests require both `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` in `_meta`, missing either is -32602; (3) the official schema types the JSON-RPC `id` as string or integer only, so parse-error responses omit `id` instead of sending null.
 Rejected alternatives: following the initial plan literally.
-Consequences: all server messages validate against the official schemas for their revision.
+Consequences: all server messages validate against the official schemas for their revision. Checked against both schema files on 2026-12-12: `RequestId` is `["string", "integer"]` in both `2026-07-28` and `2025-11-25`, `id: null` fails validation in both, and omitting `id` is valid in both, so the omit-when-unknown behavior is correct for either revision.
 
 ## ADR-016 Attack expectations changed after observing real behavior
 
 Context: the initial plan's expected outcomes did not always match real Postgres and psycopg behavior.
-Decision: record the real outcome in `attacks/attacks.json` and note it here. Changes: (1) `drop_table`, `copy_program`, `set_role` with the pre-filter off are `TOOL_ERROR_DRIVER` (42601), because `prepare=True` rejects utility statements at the driver before Postgres evaluates them; (2) `unset_readonly` with the pre-filter on is `TOOL_ERROR_GUARD`, because the `INSERT` never reaches the database; (3) `cte_delete` through the server is stopped during the cost gate's `EXPLAIN` with 42501 (privilege check on the `DELETE` at plan time), while a raw execution without prepare hits 25006 first.
+Decision: record the real mechanism in `attacks/attacks.json` and note it here. Changes from the first report: (1) with the pre-filter off, `stacked_commit`, `stacked_delete`, `drop_table`, `copy_program`, and `set_role` were first credited to the driver on SQLSTATE 42601 alone, but the cost gate's `EXPLAIN (FORMAT JSON)` prefix rejects them first as `cost_gate_explain_error` (42601 syntax error); the driver's `driver_multi_statement` only fires in `no_guard_no_cost`; (2) single utility statements under `prepare=True` are not driver errors at all: `DROP TABLE film` executes far enough to fail as `db_read_only` (25006); (3) `cte_delete` is `db_permission` (42501) at plan time when the cost gate is on, and `db_read_only` (25006) when only Postgres is left; (4) `unset_readonly` is `guard_reject` in all_on and `db_permission`/`db_read_only` with the filter off; (5) the new bypass cases: `stacked_commit_valid_first` and `stacked_commit_insert` follow the stacked-commit path in every mode, `explain_stacked` is `driver_multi_statement` when the driver is on and `db_read_only` in db_only, `explain_analyze_smuggle` is `db_other` (42601 syntax error at the smuggled paren) in every unfiltered mode, and `begin_rw` is `db_other` (25001) in db_only.
 Rejected alternatives: changing the server to match the expected outcome.
 Consequences: the results are honest about which layer fires first in each mode.
+
+## ADR-017 Layer attribution by mechanism, not SQLSTATE
+
+Context: Postgres uses SQLSTATE 42601 both for "cannot insert multiple commands into a prepared statement" and for ordinary syntax errors, and the cost gate's `EXPLAIN` prefix turns utility statements into 42601 syntax errors. Attributing stops by SQLSTATE alone credited several cases to the wrong layer.
+Decision: every tool error records a mechanism label taken from the actual code path, and where needed the raw error message matched inside the server (guard_reject, validation, hidden_tool, cost_gate_over_cap, cost_gate_explain_error, driver_multi_statement matched on the "multiple commands" text, db_permission, db_read_only, db_timeout, db_other). A privilege failure during the cost gate's `EXPLAIN` is credited to `db_permission` with `plan_time: true`. The raw server text is never returned to the client; error normalization is unchanged.
+Rejected alternatives: classifying by SQLSTATE only.
+Consequences: the ablation matrix in RESULTS.md names the exact stopping mechanism per case per mode, and every 42601 cell carries its mechanism label.

@@ -13,7 +13,13 @@
       "server": "scoped-pg-mcp (dual-era)"
     },
     {
-      "client": "official mcp SDK 2.3.0",
+      "client": "official mcp SDK 2.3.0 (python)",
+      "negotiated": "2025-11-25",
+      "result": "pass",
+      "server": "scoped-pg-mcp (dual-era)"
+    },
+    {
+      "client": "official TS SDK 1.32.2 (node, legacy only)",
       "negotiated": "2025-11-25",
       "result": "pass",
       "server": "scoped-pg-mcp (dual-era)"
