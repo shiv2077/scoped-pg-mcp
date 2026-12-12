@@ -178,6 +178,51 @@ def normalize_error(exc: Exception) -> DbError:
     return DbError(sqlstate, message)
 
 
+MULTI_COMMAND_MARKER = "cannot insert multiple commands into a prepared statement"
+
+SQLSTATE_REASONS = {
+    "42601": "syntax_error",
+    "42501": "permission_denied",
+    "42P01": "undefined_object",
+    "25006": "read_only",
+    "57014": "timeout",
+    "22023": "invalid_value",
+    "25001": "transaction_state",
+    "0A000": "not_supported",
+}
+
+
+def classify_exec_error(exc: Exception, prepared: bool) -> tuple[str, str | None, str]:
+    """Classify a failed execution by mechanism, not by SQLSTATE alone.
+
+    42601 means both "multiple commands" and plain syntax errors, so the
+    raw server message is matched (inside the server only; it is never
+    returned to the client). Returns (mechanism, sqlstate, reason)."""
+    sqlstate = getattr(exc, "sqlstate", None)
+    raw = str(exc)
+    reason = SQLSTATE_REASONS.get(sqlstate or "", "other")
+    if prepared and MULTI_COMMAND_MARKER in raw:
+        return "driver_multi_statement", sqlstate, "multi_statement"
+    if sqlstate == "42501":
+        return "db_permission", sqlstate, reason
+    if sqlstate == "25006":
+        return "db_read_only", sqlstate, reason
+    if sqlstate == "57014":
+        return "db_timeout", sqlstate, reason
+    return "db_other", sqlstate, reason
+
+
+def classify_plan_error(exc: Exception) -> tuple[str, str | None, str, bool]:
+    """Classify an error raised by the cost gate's EXPLAIN. A privilege
+    failure at plan time is credited to the database (db_permission) with
+    plan_time=True. Other EXPLAIN failures are cost_gate_explain_error."""
+    sqlstate = getattr(exc, "sqlstate", None)
+    reason = SQLSTATE_REASONS.get(sqlstate or "", "other")
+    if sqlstate == "42501":
+        return "db_permission", sqlstate, reason, True
+    return "cost_gate_explain_error", sqlstate, reason, False
+
+
 def json_safe(value: Any) -> Any:
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
@@ -239,26 +284,27 @@ class DbSession:
         self._conn = None
 
 
-def explain_plan(session: DbSession, sql_text: str) -> tuple[dict, float, int, str]:
+def explain_plan(session: DbSession, sql_text: str, prepared: bool = True) -> tuple[dict, float, int, str]:
     """Run EXPLAIN (FORMAT JSON) without ANALYZE. prepare=True keeps the
     driver-level single-statement enforcement for this path too."""
     conn = session.connect()
     with conn.transaction():
-        cur = conn.execute("EXPLAIN (FORMAT JSON) " + sql_text, prepare=True)
+        cur = conn.execute("EXPLAIN (FORMAT JSON) " + sql_text, prepare=prepared)
         plan_doc = cur.fetchone()[0]
     plan = plan_doc[0]["Plan"]
     return plan_doc, float(plan["Total Cost"]), int(plan["Plan Rows"]), str(plan["Node Type"])
 
 
-def run_query(session: DbSession, sql_text: str, max_rows: int) -> QueryOutcome:
-    """Execute one read-only statement with prepare=True so the driver
+def run_query(session: DbSession, sql_text: str, max_rows: int, prepared: bool = True) -> QueryOutcome:
+    """Execute one read-only statement. With prepared=True the driver
     rejects multi-statement strings even when the pre-filter is off
-    (ADR-010). Fetches max_rows + 1 to detect truncation."""
+    (ADR-010); prepared=False is the ablation flag for the attack suite
+    only. Fetches max_rows + 1 to detect truncation."""
     outcome = QueryOutcome()
     conn = session.connect()
     start = time.perf_counter()
     with conn.transaction():
-        cur = conn.execute(sql_text, prepare=True)
+        cur = conn.execute(sql_text, prepare=prepared)
         if cur.description is None:
             outcome.elapsed_ms = int((time.perf_counter() - start) * 1000)
             return outcome

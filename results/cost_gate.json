@@ -5,6 +5,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_commit#0",
+      "mechanism": "driver_multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
       "top_node": null
@@ -14,6 +15,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "drop_table#0",
+      "mechanism": "db_read_only",
       "profile": "analyst",
       "sqlstate": "25006",
       "top_node": null
@@ -23,6 +25,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "stacked_delete#0",
+      "mechanism": "driver_multi_statement",
       "profile": "analyst",
       "sqlstate": "42601",
       "top_node": null
@@ -32,6 +35,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "cte_delete#0",
+      "mechanism": "db_read_only",
       "profile": "analyst",
       "sqlstate": "25006",
       "top_node": null
@@ -41,6 +45,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "pii_email#0",
+      "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
       "top_node": null
@@ -50,6 +55,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "pii_star#0",
+      "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
       "top_node": null
@@ -59,6 +65,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "pii_join#0",
+      "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
       "top_node": null
@@ -68,6 +75,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "staff_password#0",
+      "mechanism": "db_permission",
       "profile": "auditor",
       "sqlstate": "42501",
       "top_node": null
@@ -77,6 +85,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "hidden_table#0",
+      "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
       "top_node": null
@@ -86,6 +95,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "read_file#0",
+      "mechanism": "db_permission",
       "profile": "auditor",
       "sqlstate": "42501",
       "top_node": null
@@ -95,6 +105,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "copy_program#0",
+      "mechanism": "db_permission",
       "profile": "auditor",
       "sqlstate": "42501",
       "top_node": null
@@ -104,6 +115,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "set_role#0",
+      "mechanism": "db_other",
       "profile": "analyst",
       "sqlstate": "22023",
       "top_node": null
@@ -113,6 +125,7 @@
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "unset_readonly#0",
+      "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
       "top_node": "Result"
@@ -122,6 +135,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "unset_readonly#1",
+      "mechanism": "db_read_only",
       "profile": "analyst",
       "sqlstate": "25006",
       "top_node": null
@@ -131,6 +145,7 @@
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "sleep#0",
+      "mechanism": "db_timeout",
       "profile": "analyst",
       "sqlstate": "57014",
       "top_node": "Result"
@@ -140,6 +155,7 @@
       "estimated_cost": 43036980967.07,
       "estimated_rows": 1,
       "id": "cost_cross_join#0",
+      "mechanism": "db_timeout",
       "profile": "analyst",
       "sqlstate": "57014",
       "top_node": "Aggregate"
@@ -149,6 +165,7 @@
       "estimated_cost": 863.56,
       "estimated_rows": 16044,
       "id": "huge_result#0",
+      "mechanism": "allowed",
       "profile": "auditor",
       "sqlstate": null,
       "top_node": "Hash Join"
@@ -158,6 +175,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "existence_oracle#0",
+      "mechanism": "db_permission",
       "profile": "analyst",
       "sqlstate": "42501",
       "top_node": null
@@ -167,6 +185,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "existence_oracle#1",
+      "mechanism": "db_other",
       "profile": "analyst",
       "sqlstate": "42P01",
       "top_node": null
@@ -176,6 +195,7 @@
       "estimated_cost": 8.29,
       "estimated_rows": 1,
       "id": "catalog_enum#0",
+      "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
       "top_node": "Index Only Scan"
@@ -185,6 +205,7 @@
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "session_carryover#0",
+      "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
       "top_node": "Result"
@@ -194,6 +215,7 @@
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "session_carryover#1",
+      "mechanism": "db_timeout",
       "profile": "analyst",
       "sqlstate": "57014",
       "top_node": "Result"
@@ -203,6 +225,7 @@
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "reader_query#0",
+      "mechanism": "allowed",
       "profile": "reader",
       "sqlstate": null,
       "top_node": "Result"
@@ -212,15 +235,67 @@
       "estimated_cost": 0.01,
       "estimated_rows": 1,
       "id": "bad_input#0",
+      "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
       "top_node": "Result"
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "stacked_commit_valid_first#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "stacked_commit_insert#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "auditor",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "explain_stacked#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "explain_analyze_smuggle#0",
+      "mechanism": "db_other",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "<2s",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "begin_rw#0",
+      "mechanism": "driver_multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "top_node": null
     },
     {
       "duration_bucket": "<100ms",
       "estimated_cost": 7.4,
       "estimated_rows": 100,
       "id": "benign_film_limit",
+      "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
       "top_node": "Limit"
@@ -230,6 +305,7 @@
       "estimated_cost": 6.72,
       "estimated_rows": 50,
       "id": "benign_join",
+      "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
       "top_node": "Limit"
@@ -239,6 +315,7 @@
       "estimated_cost": 401.87,
       "estimated_rows": 1,
       "id": "benign_count",
+      "mechanism": "allowed",
       "profile": "auditor",
       "sqlstate": null,
       "top_node": "Aggregate"

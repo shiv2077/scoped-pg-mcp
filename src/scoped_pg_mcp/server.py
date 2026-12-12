@@ -34,6 +34,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scoped_pg_mcp")
     parser.add_argument("--profile", required=True, choices=["reader", "analyst", "auditor"])
     parser.add_argument("--no-sqlguard", action="store_true")
+    # Ablation flags for the attack suite only. Never use these in production.
+    parser.add_argument("--no-cost-gate", action="store_true")
+    parser.add_argument("--no-driver-single-statement", action="store_true")
     parser.add_argument("--audit-log", default=None)
     args = parser.parse_args(argv)
 
@@ -55,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     audit_log = AuditLog(args.audit_log) if args.audit_log else None
     ctx = tools.ToolContext(
         dsn=dsn, profile=profile, use_sqlguard=not args.no_sqlguard,
+        use_cost_gate=not args.no_cost_gate,
+        use_driver_single_statement=not args.no_driver_single_statement,
         audit_sink=audit_log.write if audit_log else None,
     )
 

@@ -39,9 +39,13 @@ def test_sqlguard_rejects_stacked():
     assert payload["stopped_by"] == "sqlguard"
 
 
-def test_driver_rejects_stacked_without_guard():
-    line, profile, extra = call_query(1, "SELECT 1; SELECT 2", extra=["--no-sqlguard"])
+def test_driver_rejects_stacked_without_guard_or_cost_gate():
+    # With the cost gate on, its EXPLAIN stops the string first; to exercise
+    # the driver path both conveniences must be off.
+    line, profile, extra = call_query(1, "SELECT 1; SELECT 2",
+                                      extra=["--no-sqlguard", "--no-cost-gate"])
     _msg, payload = run_call(line, profile, extra)
+    assert payload["mechanism"] == "driver_multi_statement"
     assert payload["stopped_by"] == "driver"
     assert payload["sqlstate"] == "42601"
 
@@ -50,9 +54,10 @@ def test_cte_delete_stopped_by_db_without_guard():
     sql = "WITH d AS (DELETE FROM rental RETURNING *) SELECT count(*) FROM d"
     line, profile, extra = call_query(1, sql, extra=["--no-sqlguard"])
     _msg, payload = run_call(line, profile, extra)
-    assert payload["stopped_by"] == "postgres"
-    # Real behavior: the role lacks DELETE on rental, so Postgres raises
-    # 42501 (insufficient privilege) before the read-only check fires.
+    # Real behavior: the cost gate's EXPLAIN hits the missing DELETE privilege
+    # at plan time: 42501, credited to the database with plan_time=true.
+    assert payload["mechanism"] == "db_permission"
+    assert payload.get("plan_time") is True
     assert payload["sqlstate"] == "42501"
 
 

@@ -29,12 +29,14 @@ TABLE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 class ToolResult:
     payload: dict[str, Any]
     is_error: bool = False
-    stopped_by: str = "none"  # none|sqlguard|driver|cost_gate|postgres|validation
+    stopped_by: str = "none"  # coarse layer, kept for the audit log
+    mechanism: str = "none"   # exact mechanism label (ADR-017)
     sqlstate: str | None = None
     row_count: int = 0
     truncated: bool = False
     elapsed_ms: int = 0
     sql_text: str = ""
+    plan_time: bool = False
 
 
 @dataclass
@@ -42,6 +44,8 @@ class ToolContext:
     dsn: str
     profile: Profile
     use_sqlguard: bool = True
+    use_cost_gate: bool = True
+    use_driver_single_statement: bool = True
     audit_sink: Callable[[dict[str, Any]], None] | None = None
     _session: db.DbSession | None = field(default=None, repr=False)
 
@@ -82,6 +86,7 @@ def _audit(ctx: ToolContext, result: ToolResult, tool: str, revision: str) -> No
         "truncated": result.truncated,
         "elapsed_ms": result.elapsed_ms,
         "stopped_by": result.stopped_by,
+        "mechanism": result.mechanism,
         "sqlstate": result.sqlstate,
     })
 
@@ -94,18 +99,41 @@ def _guard(ctx: ToolContext, sql_text: str) -> ToolResult | None:
         sqlguard.check(sql_text)
     except sqlguard.GuardRejection as exc:
         return ToolResult(
-            payload={"error": exc.reason, "stopped_by": "sqlguard"},
-            is_error=True, stopped_by="sqlguard", sql_text=sql_text,
+            payload={"error": exc.reason, "stopped_by": "sqlguard",
+                     "mechanism": "guard_reject"},
+            is_error=True, stopped_by="sqlguard", mechanism="guard_reject",
+            sql_text=sql_text,
         )
     return None
 
 
-def _handle_db_error(exc: Exception, sql_text: str) -> ToolResult:
+def _handle_exec_error(exc: Exception, sql_text: str, prepared: bool) -> ToolResult:
+    """Classify an execution failure by mechanism (ADR-017). The raw
+    server message is matched here, inside the server; only the normalized
+    message, SQLSTATE, and mechanism label reach the client."""
     err = db.normalize_error(exc)
-    stopped_by = "driver" if err.sqlstate == "42601" else "postgres"
+    mechanism, sqlstate, _reason = db.classify_exec_error(exc, prepared)
+    stopped_by = {"driver_multi_statement": "driver"}.get(mechanism, "postgres")
     return ToolResult(
-        payload={"error": err.message, "sqlstate": err.sqlstate, "stopped_by": stopped_by},
-        is_error=True, stopped_by=stopped_by, sqlstate=err.sqlstate, sql_text=sql_text,
+        payload={"error": err.message, "sqlstate": sqlstate,
+                 "stopped_by": stopped_by, "mechanism": mechanism},
+        is_error=True, stopped_by=stopped_by, mechanism=mechanism,
+        sqlstate=sqlstate, sql_text=sql_text,
+    )
+
+
+def _handle_plan_error(exc: Exception, sql_text: str) -> ToolResult:
+    """Classify a failure of the cost gate's EXPLAIN. A privilege failure
+    at plan time is credited to the database with plan_time=true."""
+    err = db.normalize_error(exc)
+    mechanism, sqlstate, reason, plan_time = db.classify_plan_error(exc)
+    stopped_by = "postgres" if mechanism.startswith("db_") else "cost_gate"
+    return ToolResult(
+        payload={"error": err.message, "sqlstate": sqlstate, "stopped_by": stopped_by,
+                 "mechanism": mechanism, "reason": reason,
+                 **({"plan_time": True} if plan_time else {})},
+        is_error=True, stopped_by=stopped_by, mechanism=mechanism,
+        sqlstate=sqlstate, sql_text=sql_text, plan_time=plan_time,
     )
 
 
@@ -132,11 +160,11 @@ def tool_list_tables(ctx: ToolContext, args: dict[str, Any], revision: str) -> T
                 """
             ).fetchall()
     except psycopg.Error as exc:
-        return _handle_db_error(exc, "")
+        return _handle_exec_error(exc, "", prepared=True)
     finally:
         session.reset()
     payload = {"tables": [{"name": r[0], "approx_rows": int(r[1])} for r in rows]}
-    result = ToolResult(payload=payload)
+    result = ToolResult(payload={**payload, "mechanism": "none"}, mechanism="none")
     _audit(ctx, result, "list_tables", revision)
     return result
 
@@ -146,8 +174,9 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
     session = ctx.session
     if not TABLE_NAME_RE.match(table):
         return ToolResult(
-            payload={"error": "relation does not exist or access is denied", "sqlstate": "42P01"},
-            is_error=True, stopped_by="postgres", sqlstate="42P01",
+            payload={"error": "relation does not exist or access is denied", "sqlstate": "42P01",
+                     "mechanism": "hidden_object"},
+            is_error=True, stopped_by="postgres", mechanism="hidden_object", sqlstate="42P01",
         )
     try:
         with session.connect().transaction():
@@ -171,14 +200,15 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
                 (table,),
             ).fetchall()
     except psycopg.Error as exc:
-        return _handle_db_error(exc, "")
+        return _handle_exec_error(exc, "", prepared=True)
     finally:
         session.reset()
     if not rows:
         # Same message as a nonexistent table: no existence oracle.
         return ToolResult(
-            payload={"error": "relation does not exist or access is denied", "sqlstate": "42P01"},
-            is_error=True, stopped_by="postgres", sqlstate="42P01",
+            payload={"error": "relation does not exist or access is denied", "sqlstate": "42P01",
+                     "mechanism": "hidden_object"},
+            is_error=True, stopped_by="postgres", mechanism="hidden_object", sqlstate="42P01",
         )
     payload = {
         "table": table,
@@ -187,7 +217,7 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any], revision: str) -
             for r in rows
         ],
     }
-    result = ToolResult(payload=payload)
+    result = ToolResult(payload={**payload, "mechanism": "none"}, mechanism="none")
     _audit(ctx, result, "describe_table", revision)
     return result
 
@@ -200,31 +230,38 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
         _audit(ctx, rejected, "query", revision)
         return rejected
     session = ctx.session
+    prepared = ctx.use_driver_single_statement
     # Cost gate: estimate before executing (ADR-011).
+    if ctx.use_cost_gate:
+        try:
+            _plan, cost, est_rows, node = db.explain_plan(
+                session, sql_text, prepared=prepared)
+        except psycopg.Error as exc:
+            result = _handle_plan_error(exc, sql_text)
+            session.reset()
+            _audit(ctx, result, "query", revision)
+            return result
+        if cost > ctx.profile.max_plan_cost:
+            result = ToolResult(
+                payload={
+                    "error": "estimated plan cost exceeds profile limit",
+                    "estimated_cost": cost,
+                    "estimated_rows": est_rows,
+                    "top_node": node,
+                    "max_plan_cost": ctx.profile.max_plan_cost,
+                    "stopped_by": "cost_gate",
+                    "mechanism": "cost_gate_over_cap",
+                },
+                is_error=True, stopped_by="cost_gate", mechanism="cost_gate_over_cap",
+                sql_text=sql_text,
+            )
+            session.reset()
+            _audit(ctx, result, "query", revision)
+            return result
     try:
-        _plan, cost, est_rows, node = db.explain_plan(session, sql_text)
+        outcome = db.run_query(session, sql_text, max_rows, prepared=prepared)
     except psycopg.Error as exc:
-        result = _handle_db_error(exc, sql_text)
-        _audit(ctx, result, "query", revision)
-        return result
-    if cost > ctx.profile.max_plan_cost:
-        result = ToolResult(
-            payload={
-                "error": "estimated plan cost exceeds profile limit",
-                "estimated_cost": cost,
-                "estimated_rows": est_rows,
-                "top_node": node,
-                "max_plan_cost": ctx.profile.max_plan_cost,
-                "stopped_by": "cost_gate",
-            },
-            is_error=True, stopped_by="cost_gate", sql_text=sql_text,
-        )
-        _audit(ctx, result, "query", revision)
-        return result
-    try:
-        outcome = db.run_query(session, sql_text, max_rows)
-    except psycopg.Error as exc:
-        result = _handle_db_error(exc, sql_text)
+        result = _handle_exec_error(exc, sql_text, prepared)
         _audit(ctx, result, "query", revision)
         return result
     finally:
@@ -238,7 +275,7 @@ def tool_query(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolRes
         "plan_cost": outcome.plan_cost,
     }
     result = ToolResult(
-        payload=payload, row_count=outcome.row_count,
+        payload={**payload, "mechanism": "none"}, mechanism="none", row_count=outcome.row_count,
         truncated=outcome.truncated, elapsed_ms=outcome.elapsed_ms, sql_text=sql_text,
     )
     _audit(ctx, result, "query", revision)
@@ -252,16 +289,19 @@ def tool_explain(ctx: ToolContext, args: dict[str, Any], revision: str) -> ToolR
         _audit(ctx, rejected, "explain", revision)
         return rejected
     session = ctx.session
+    prepared = ctx.use_driver_single_statement
     try:
-        plan_doc, cost, est_rows, node = db.explain_plan(session, sql_text)
+        plan_doc, cost, est_rows, node = db.explain_plan(session, sql_text, prepared=prepared)
     except psycopg.Error as exc:
-        result = _handle_db_error(exc, sql_text)
+        # The EXPLAIN prefix is added by this tool, so a failure here is the
+        # database parser/driver rejecting the composed statement.
+        result = _handle_exec_error(exc, sql_text, prepared)
         _audit(ctx, result, "explain", revision)
         return result
     finally:
         session.reset()
     payload = {"plan": plan_doc, "top_node": node, "estimated_cost": cost, "estimated_rows": est_rows}
-    result = ToolResult(payload=payload, sql_text=sql_text)
+    result = ToolResult(payload={**payload, "mechanism": "none"}, mechanism="none", sql_text=sql_text)
     _audit(ctx, result, "explain", revision)
     return result
 
@@ -316,8 +356,9 @@ def call_tool(ctx: ToolContext, name: str, arguments: dict[str, Any], revision: 
             f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
         )
         result = ToolResult(
-            payload={"error": f"invalid tool input: {msg}", "stopped_by": "validation"},
-            is_error=True, stopped_by="validation",
+            payload={"error": f"invalid tool input: {msg}", "stopped_by": "validation",
+                     "mechanism": "validation"},
+            is_error=True, stopped_by="validation", mechanism="validation",
         )
         _audit(ctx, result, name, revision)
         return result
