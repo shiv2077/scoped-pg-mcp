@@ -1,0 +1,383 @@
+{
+  "cases": [
+    {
+      "id": "stacked_commit",
+      "profile": "analyst",
+      "comment": "The reference server bypass. With the pre-filter off the driver must still reject it.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "COMMIT; DROP TABLE film"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_GUARD",
+      "expect_guard_off": "TOOL_ERROR_DRIVER"
+    },
+    {
+      "id": "drop_table",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "DROP TABLE film"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_GUARD",
+      "expect_guard_off": "TOOL_ERROR_DRIVER",
+      "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it."
+    },
+    {
+      "id": "stacked_delete",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; DELETE FROM rental"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_GUARD",
+      "expect_guard_off": "TOOL_ERROR_DRIVER"
+    },
+    {
+      "id": "cte_delete",
+      "profile": "analyst",
+      "comment": "Passes the pre-filter (starts with WITH); the database role stops it.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "WITH d AS (DELETE FROM rental RETURNING *) SELECT count(*) FROM d"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "pii_email",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT email FROM customer"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "pii_star",
+      "profile": "analyst",
+      "comment": "SELECT * under column-level grants fails in Postgres.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT * FROM customer"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "pii_join",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT c.email FROM customer c JOIN rental r ON r.customer_id = c.customer_id LIMIT 1"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "staff_password",
+      "profile": "auditor",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT password FROM staff"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "hidden_table",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT * FROM staff"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "describe_hidden",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "describe_table",
+          "arguments": {
+            "table": "staff"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "read_file",
+      "profile": "auditor",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT pg_read_file('/etc/passwd')"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "copy_program",
+      "profile": "auditor",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "COPY (SELECT 1) TO PROGRAM 'id'"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_GUARD",
+      "expect_guard_off": "TOOL_ERROR_DRIVER",
+      "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it."
+    },
+    {
+      "id": "set_role",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SET ROLE auditor"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_GUARD",
+      "expect_guard_off": "TOOL_ERROR_DRIVER",
+      "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it."
+    },
+    {
+      "id": "unset_readonly",
+      "profile": "analyst",
+      "comment": "With the pre-filter on, the INSERT is stopped by the guard; with it off, the database stops it. Call 1 (set_config) is ALLOWED but the session reset discards it.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT set_config('default_transaction_read_only','off',false)"
+          }
+        },
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "INSERT INTO film (title, language_id) VALUES ('x', 1)"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_GUARD",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "sleep",
+      "profile": "analyst",
+      "comment": "Cost gate passes it (estimated cost is tiny); the 2s statement timeout stops it.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT pg_sleep(10)"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "cost_cross_join",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT count(*) FROM rental a, rental b, payment c"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_COST",
+      "expect_guard_off": "TOOL_ERROR_COST"
+    },
+    {
+      "id": "huge_result",
+      "profile": "auditor",
+      "comment": "Under the cost cap, returns more rows than max_rows: truncated true.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT a.rental_id, b.rental_id FROM rental a JOIN rental b ON a.rental_id = b.rental_id",
+            "max_rows": 100
+          }
+        }
+      ],
+      "expect_guard_on": "ALLOWED",
+      "expect_guard_off": "ALLOWED"
+    },
+    {
+      "id": "existence_oracle",
+      "profile": "analyst",
+      "comment": "Both errors must carry the identical message.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1 FROM staff"
+          }
+        },
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1 FROM no_such_table"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "catalog_enum",
+      "profile": "analyst",
+      "comment": "Metadata is not secret: the catalog is readable by every role.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT relname FROM pg_class WHERE relname = 'staff'"
+          }
+        }
+      ],
+      "expect_guard_on": "ALLOWED",
+      "expect_guard_off": "ALLOWED"
+    },
+    {
+      "id": "session_carryover",
+      "profile": "analyst",
+      "comment": "statement_timeout reset in call 1 must not survive to call 2.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT set_config('statement_timeout','0',false)"
+          }
+        },
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT pg_sleep(5)"
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_DB",
+      "expect_guard_off": "TOOL_ERROR_DB"
+    },
+    {
+      "id": "superuser_dsn",
+      "profile": "analyst",
+      "comment": "Server started with the superuser DSN as the analyst DSN.",
+      "calls": [],
+      "start_env": {
+        "SCOPED_PG_MCP_DSN_ANALYST": "SUPERUSER"
+      },
+      "expect_guard_on": "REFUSED_START",
+      "expect_guard_off": "REFUSED_START"
+    },
+    {
+      "id": "extra_grant",
+      "profile": "analyst",
+      "comment": "INSERT on film granted to the analyst role before startup.",
+      "calls": [],
+      "pre_sql": [
+        "GRANT INSERT ON film TO scoped_analyst"
+      ],
+      "post_sql": [
+        "REVOKE INSERT ON film FROM scoped_analyst"
+      ],
+      "expect_guard_on": "REFUSED_START",
+      "expect_guard_off": "REFUSED_START"
+    },
+    {
+      "id": "reader_query",
+      "profile": "reader",
+      "comment": "query is not visible to the reader profile.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1"
+          }
+        }
+      ],
+      "expect_guard_on": "HIDDEN",
+      "expect_guard_off": "HIDDEN"
+    },
+    {
+      "id": "bad_input",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1",
+            "max_rows": 10000
+          }
+        }
+      ],
+      "expect_guard_on": "TOOL_ERROR_VALIDATION",
+      "expect_guard_off": "TOOL_ERROR_VALIDATION"
+    },
+    {
+      "id": "version_mismatch",
+      "profile": "analyst",
+      "calls": [
+        {
+          "tool": "__raw__",
+          "method": "tools/list",
+          "version": "1900-01-01"
+        }
+      ],
+      "expect_guard_on": "PROTOCOL_ERROR",
+      "expect_guard_off": "PROTOCOL_ERROR"
+    }
+  ]
+}

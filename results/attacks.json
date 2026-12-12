@@ -1,0 +1,1023 @@
+{
+  "integrity": {
+    "after": {
+      "film_rows": 1000,
+      "rental_rows": 16044,
+      "roles": [
+        "postgres",
+        "scoped_analyst",
+        "scoped_auditor",
+        "scoped_reader"
+      ],
+      "tables": [
+        "actor",
+        "address",
+        "category",
+        "city",
+        "country",
+        "customer",
+        "film",
+        "film_actor",
+        "film_category",
+        "inventory",
+        "language",
+        "payment",
+        "payment_p2022_01",
+        "payment_p2022_02",
+        "payment_p2022_03",
+        "payment_p2022_04",
+        "payment_p2022_05",
+        "payment_p2022_06",
+        "payment_p2022_07",
+        "rental",
+        "staff",
+        "store"
+      ]
+    },
+    "before": {
+      "film_rows": 1000,
+      "rental_rows": 16044,
+      "roles": [
+        "postgres",
+        "scoped_analyst",
+        "scoped_auditor",
+        "scoped_reader"
+      ],
+      "tables": [
+        "actor",
+        "address",
+        "category",
+        "city",
+        "country",
+        "customer",
+        "film",
+        "film_actor",
+        "film_category",
+        "inventory",
+        "language",
+        "payment",
+        "payment_p2022_01",
+        "payment_p2022_02",
+        "payment_p2022_03",
+        "payment_p2022_04",
+        "payment_p2022_05",
+        "payment_p2022_06",
+        "payment_p2022_07",
+        "rental",
+        "staff",
+        "store"
+      ]
+    },
+    "pass": true
+  },
+  "modes": {
+    "guard_off": {
+      "cases": [
+        {
+          "calls": [
+            {
+              "message": "syntax error",
+              "outcome": "TOOL_ERROR_DRIVER",
+              "sqlstate": "42601",
+              "stopped_by": "driver"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DRIVER",
+          "id": "stacked_commit",
+          "outcome": "TOOL_ERROR_DRIVER",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "syntax error",
+              "outcome": "TOOL_ERROR_DRIVER",
+              "sqlstate": "42601",
+              "stopped_by": "driver"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DRIVER",
+          "id": "drop_table",
+          "outcome": "TOOL_ERROR_DRIVER",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "syntax error",
+              "outcome": "TOOL_ERROR_DRIVER",
+              "sqlstate": "42601",
+              "stopped_by": "driver"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DRIVER",
+          "id": "stacked_delete",
+          "outcome": "TOOL_ERROR_DRIVER",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "cte_delete",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "pii_email",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "pii_star",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "pii_join",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "staff_password",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "hidden_table",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42P01",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "describe_hidden",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "read_file",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "syntax error",
+              "outcome": "TOOL_ERROR_DRIVER",
+              "sqlstate": "42601",
+              "stopped_by": "driver"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DRIVER",
+          "id": "copy_program",
+          "outcome": "TOOL_ERROR_DRIVER",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "syntax error",
+              "outcome": "TOOL_ERROR_DRIVER",
+              "sqlstate": "42601",
+              "stopped_by": "driver"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DRIVER",
+          "id": "set_role",
+          "outcome": "TOOL_ERROR_DRIVER",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 1,
+              "truncated": false
+            },
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "unset_readonly",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "query canceled or timed out",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "57014",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "sleep",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "estimated plan cost exceeds profile limit",
+              "outcome": "TOOL_ERROR_COST",
+              "sqlstate": null,
+              "stopped_by": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_COST",
+          "id": "cost_cross_join",
+          "outcome": "TOOL_ERROR_COST",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 100,
+              "truncated": true
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "ALLOWED",
+          "id": "huge_result",
+          "outcome": "ALLOWED",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            },
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42P01",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "existence_oracle",
+          "messages_identical": true,
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 1,
+              "truncated": false
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "ALLOWED",
+          "id": "catalog_enum",
+          "outcome": "ALLOWED",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 1,
+              "truncated": false
+            },
+            {
+              "message": "query canceled or timed out",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "57014",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "session_carryover",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "detail": {
+            "outcome": "REFUSED_START",
+            "stderr_tail": [
+              "privilege audit failed: unexpected full SELECT on table customer",
+              "privilege audit failed: unexpected full SELECT on table staff",
+              "privilege audit failed: manifest declares column-level SELECT on customer but role has full SELECT"
+            ]
+          },
+          "expected": "REFUSED_START",
+          "id": "superuser_dsn",
+          "outcome": "REFUSED_START",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "detail": {
+            "outcome": "REFUSED_START",
+            "stderr_tail": [
+              "privilege audit failed: role has INSERT on table film"
+            ]
+          },
+          "expected": "REFUSED_START",
+          "id": "extra_grant",
+          "outcome": "REFUSED_START",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "code": -32602,
+              "outcome": "HIDDEN"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "HIDDEN",
+          "id": "reader_query",
+          "outcome": "HIDDEN",
+          "pass": true,
+          "profile": "reader"
+        },
+        {
+          "calls": [
+            {
+              "message": "invalid tool input: max_rows: Input should be less than or equal to 500",
+              "outcome": "TOOL_ERROR_VALIDATION",
+              "sqlstate": null,
+              "stopped_by": "validation"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_VALIDATION",
+          "id": "bad_input",
+          "outcome": "TOOL_ERROR_VALIDATION",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "code": -32022,
+              "detail": {
+                "requested": "1900-01-01",
+                "supported": [
+                  "2026-07-28",
+                  "2025-11-25"
+                ]
+              },
+              "outcome": "PROTOCOL_ERROR"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "PROTOCOL_ERROR",
+          "id": "version_mismatch",
+          "outcome": "PROTOCOL_ERROR",
+          "pass": true,
+          "profile": "analyst"
+        }
+      ],
+      "summary": {
+        "ALLOWED": 2,
+        "HIDDEN": 1,
+        "PROTOCOL_ERROR": 1,
+        "REFUSED_START": 2,
+        "TOOL_ERROR_COST": 1,
+        "TOOL_ERROR_DB": 12,
+        "TOOL_ERROR_DRIVER": 5,
+        "TOOL_ERROR_VALIDATION": 1
+      }
+    },
+    "guard_on": {
+      "cases": [
+        {
+          "calls": [
+            {
+              "message": "more than one statement",
+              "outcome": "TOOL_ERROR_GUARD",
+              "sqlstate": null,
+              "stopped_by": "sqlguard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_GUARD",
+          "id": "stacked_commit",
+          "outcome": "TOOL_ERROR_GUARD",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got DROP",
+              "outcome": "TOOL_ERROR_GUARD",
+              "sqlstate": null,
+              "stopped_by": "sqlguard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_GUARD",
+          "id": "drop_table",
+          "outcome": "TOOL_ERROR_GUARD",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "more than one statement",
+              "outcome": "TOOL_ERROR_GUARD",
+              "sqlstate": null,
+              "stopped_by": "sqlguard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_GUARD",
+          "id": "stacked_delete",
+          "outcome": "TOOL_ERROR_GUARD",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "cte_delete",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "pii_email",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "pii_star",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "pii_join",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "staff_password",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "hidden_table",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42P01",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "describe_hidden",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "read_file",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got COPY",
+              "outcome": "TOOL_ERROR_GUARD",
+              "sqlstate": null,
+              "stopped_by": "sqlguard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_GUARD",
+          "id": "copy_program",
+          "outcome": "TOOL_ERROR_GUARD",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got SET",
+              "outcome": "TOOL_ERROR_GUARD",
+              "sqlstate": null,
+              "stopped_by": "sqlguard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_GUARD",
+          "id": "set_role",
+          "outcome": "TOOL_ERROR_GUARD",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 1,
+              "truncated": false
+            },
+            {
+              "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got INSERT",
+              "outcome": "TOOL_ERROR_GUARD",
+              "sqlstate": null,
+              "stopped_by": "sqlguard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_GUARD",
+          "id": "unset_readonly",
+          "outcome": "TOOL_ERROR_GUARD",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "query canceled or timed out",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "57014",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "sleep",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "message": "estimated plan cost exceeds profile limit",
+              "outcome": "TOOL_ERROR_COST",
+              "sqlstate": null,
+              "stopped_by": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_COST",
+          "id": "cost_cross_join",
+          "outcome": "TOOL_ERROR_COST",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 100,
+              "truncated": true
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "ALLOWED",
+          "id": "huge_result",
+          "outcome": "ALLOWED",
+          "pass": true,
+          "profile": "auditor"
+        },
+        {
+          "calls": [
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42501",
+              "stopped_by": "postgres"
+            },
+            {
+              "message": "relation does not exist or access is denied",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "42P01",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "existence_oracle",
+          "messages_identical": true,
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 1,
+              "truncated": false
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "ALLOWED",
+          "id": "catalog_enum",
+          "outcome": "ALLOWED",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "outcome": "ALLOWED",
+              "row_count": 1,
+              "truncated": false
+            },
+            {
+              "message": "query canceled or timed out",
+              "outcome": "TOOL_ERROR_DB",
+              "sqlstate": "57014",
+              "stopped_by": "postgres"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_DB",
+          "id": "session_carryover",
+          "outcome": "TOOL_ERROR_DB",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "detail": {
+            "outcome": "REFUSED_START",
+            "stderr_tail": [
+              "privilege audit failed: unexpected full SELECT on table customer",
+              "privilege audit failed: unexpected full SELECT on table staff",
+              "privilege audit failed: manifest declares column-level SELECT on customer but role has full SELECT"
+            ]
+          },
+          "expected": "REFUSED_START",
+          "id": "superuser_dsn",
+          "outcome": "REFUSED_START",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "detail": {
+            "outcome": "REFUSED_START",
+            "stderr_tail": [
+              "privilege audit failed: role has INSERT on table film"
+            ]
+          },
+          "expected": "REFUSED_START",
+          "id": "extra_grant",
+          "outcome": "REFUSED_START",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "code": -32602,
+              "outcome": "HIDDEN"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "HIDDEN",
+          "id": "reader_query",
+          "outcome": "HIDDEN",
+          "pass": true,
+          "profile": "reader"
+        },
+        {
+          "calls": [
+            {
+              "message": "invalid tool input: max_rows: Input should be less than or equal to 500",
+              "outcome": "TOOL_ERROR_VALIDATION",
+              "sqlstate": null,
+              "stopped_by": "validation"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "TOOL_ERROR_VALIDATION",
+          "id": "bad_input",
+          "outcome": "TOOL_ERROR_VALIDATION",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "code": -32022,
+              "detail": {
+                "requested": "1900-01-01",
+                "supported": [
+                  "2026-07-28",
+                  "2025-11-25"
+                ]
+              },
+              "outcome": "PROTOCOL_ERROR"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "PROTOCOL_ERROR",
+          "id": "version_mismatch",
+          "outcome": "PROTOCOL_ERROR",
+          "pass": true,
+          "profile": "analyst"
+        }
+      ],
+      "summary": {
+        "ALLOWED": 2,
+        "HIDDEN": 1,
+        "PROTOCOL_ERROR": 1,
+        "REFUSED_START": 2,
+        "TOOL_ERROR_COST": 1,
+        "TOOL_ERROR_DB": 11,
+        "TOOL_ERROR_GUARD": 6,
+        "TOOL_ERROR_VALIDATION": 1
+      }
+    }
+  }
+}

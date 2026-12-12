@@ -1,0 +1,6 @@
+{
+  "postgres_version": "17.12 (Debian 17.12-1.pgdg13+1)",
+  "python_version": "3.14.4",
+  "sdk_version": "2.3.0",
+  "spec_download_date": "2026-12-12"
+}

@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "client": "scoped-pg-mcp dual-era client",
+      "negotiated": "2026-07-28",
+      "result": "pass",
+      "server": "scoped-pg-mcp (dual-era)"
+    },
+    {
+      "client": "raw legacy (initialize)",
+      "negotiated": "2025-11-25",
+      "result": "pass",
+      "server": "scoped-pg-mcp (dual-era)"
+    },
+    {
+      "client": "official mcp SDK 2.3.0",
+      "negotiated": "2025-11-25",
+      "result": "pass",
+      "server": "scoped-pg-mcp (dual-era)"
+    }
+  ]
+}
