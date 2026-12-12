@@ -403,9 +403,9 @@
           "detail": {
             "outcome": "startup/refused_start",
             "stderr_tail": [
-              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
-              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "startup/refused_start",
@@ -1229,9 +1229,9 @@
           "detail": {
             "outcome": "startup/refused_start",
             "stderr_tail": [
-              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
-              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "startup/refused_start",
@@ -2072,9 +2072,9 @@
           "detail": {
             "outcome": "startup/refused_start",
             "stderr_tail": [
-              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
-              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "startup/refused_start",
@@ -2911,9 +2911,9 @@
           "detail": {
             "outcome": "startup/refused_start",
             "stderr_tail": [
-              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
-              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "startup/refused_start",
@@ -3755,9 +3755,9 @@
           "detail": {
             "outcome": "startup/refused_start",
             "stderr_tail": [
-              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address",
               "privilege audit failed: role can SELECT view sales_by_store whose definition reads denied column(s) of address",
-              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address"
+              "privilege audit failed: role can SELECT view staff_list whose definition reads denied column(s) of address",
+              "privilege audit failed: role can SELECT view customer_list whose definition reads denied column(s) of address"
             ]
           },
           "expected": "startup/refused_start",

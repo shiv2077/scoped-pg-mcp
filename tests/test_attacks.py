@@ -69,7 +69,8 @@ def run_case(case: dict, flags: list[str]) -> dict:
         return {"outcome": "none/timeout", "detail": err[-200:]}
     messages = [json.loads(l) for l in out.splitlines() if l.strip()]
     if proc.returncode == 3 and not messages:
-        return {"outcome": "startup/refused_start", "stderr_tail": err.strip().splitlines()[-3:]}
+        return {"outcome": "startup/refused_start",
+                "stderr_tail": sorted(err.strip().splitlines()[-3:])}
     outcomes = [classify(msg) for msg in messages]
     return {"outcomes": outcomes, "returncode": proc.returncode}
 
