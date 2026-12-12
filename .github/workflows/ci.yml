@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   fast:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14.4"
       - run: make setup
@@ -23,14 +23,14 @@ jobs:
 
   # The whole suite twice against a real Postgres. Any changed byte fails.
   full:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14.4"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: db/pagila-*.sql
           key: pagila-${{ hashFiles('db/fetch_pagila.sh') }}
