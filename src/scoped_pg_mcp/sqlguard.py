@@ -5,8 +5,8 @@ and non-read-only leading keywords. It is bypassable by design: a CTE with
 a data-modifying statement (see the cte_delete attack case) passes this
 filter and is stopped by the database role instead. The Postgres role is
 the real boundary (ADR-005); the driver-level single-statement enforcement
-(ADR-010) is the second line. The attack suite runs everything twice,
-once with this filter on and once with --no-sqlguard.
+(ADR-010) is the second line. The attack suite runs four of its five modes
+with --no-sqlguard.
 """
 
 from __future__ import annotations
