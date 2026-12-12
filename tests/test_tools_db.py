@@ -150,6 +150,19 @@ def test_row_cap_truncation():
     assert payload["row_count"] == 100
 
 
+def test_byte_cap_drops_rows():
+    sql = "SELECT repeat('x', 100000) FROM generate_series(1, 10)"
+    _msg, payload = run_call(call_query(1, sql)[0])
+    assert payload["truncated"] is True
+    assert payload["row_count"] == len(payload["rows"]) == 2
+    assert len(json.dumps(payload)) <= 256 * 1024
+
+
+def test_byte_cap_on_one_huge_cell():
+    _msg, payload = run_call(call_query(1, "SELECT repeat('x', 3000000)")[0])
+    assert payload["rows"] == [] and payload["truncated"] is True
+
+
 def test_explain_tool():
     line = modern_req(1, "tools/call", {"name": "explain", "arguments": {"sql": "SELECT * FROM film"}})
     _msg, payload = run_call(line, profile="analyst")

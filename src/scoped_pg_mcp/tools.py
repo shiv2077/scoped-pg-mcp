@@ -234,18 +234,20 @@ def tool_query(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     except psycopg.Error as exc:
         result = stage_error(exc, sql_text, prepared)
         return result
-    payload = {
+    payload = db.cap_rows({
         "columns": outcome.columns,
         "rows": outcome.rows,
         "row_count": outcome.row_count,
         "truncated": outcome.truncated,
         "elapsed_ms": outcome.elapsed_ms,
         "plan_cost": cost,
-    }
+        "stage": "execute",
+        "mechanism": "allowed",
+    })
     result = ToolResult(
-        payload={**payload, "stage": "execute", "mechanism": "allowed"},
-        stage="execute", mechanism="allowed", row_count=outcome.row_count,
-        truncated=outcome.truncated, elapsed_ms=outcome.elapsed_ms, sql_text=sql_text,
+        payload=payload,
+        stage="execute", mechanism="allowed", row_count=payload["row_count"],
+        truncated=payload["truncated"], elapsed_ms=outcome.elapsed_ms, sql_text=sql_text,
     )
     return result
 

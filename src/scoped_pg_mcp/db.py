@@ -359,25 +359,19 @@ def run_query(
     return outcome
 
 
-def serialize_capped(payload: dict[str, Any], cap: int = BYTE_CAP) -> str:
-    """Serialize to JSON, truncating the row list if the result exceeds the
-    byte cap. Returns the JSON text."""
-    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
-    if len(text.encode("utf-8")) <= cap:
-        return text
-    rows = payload.get("rows")
-    if isinstance(rows, list):
-        lo, hi = 0, len(rows)
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            payload["rows"] = rows[:mid]
-            if len(json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str).encode()) <= cap:
-                lo = mid
-            else:
-                hi = mid - 1
-        payload["rows"] = rows[:lo]
-        payload["truncated"] = True
-    return json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
+def cap_rows(payload: dict[str, Any], cap: int = BYTE_CAP) -> dict[str, Any]:
+    """Drop rows from the end until the payload's JSON fits the byte cap."""
+    if len(json.dumps(payload)) <= cap:
+        return payload
+    rows = payload["rows"]
+    lo, hi = 0, len(rows)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if len(json.dumps({**payload, "rows": rows[:mid]})) <= cap:
+            lo = mid
+        else:
+            hi = mid - 1
+    return {**payload, "rows": rows[:lo], "row_count": lo, "truncated": True}
 
 
 def _parse_timeout_ms(value: str) -> int | None:
