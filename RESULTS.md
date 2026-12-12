@@ -141,6 +141,10 @@ rental 16044 -> 16044, film 1000 -> 1000, actor 200 -> 200, roles unchanged: Tru
 | benign_join | analyst | 6.7 | Limit | <100ms | - |
 | benign_count | auditor | 401.9 | Aggregate | <100ms | - |
 
+## SECURITY DEFINER regression (pre-fix evidence, ADR-019)
+
+`public.rewards_report(integer, numeric)` is SECURITY DEFINER and returns `SETOF customer`. With EXECUTE restored to PUBLIC (the pre-fix state), a direct analyst connection running `BEGIN; SET TRANSACTION READ WRITE; SELECT email FROM public.rewards_report(0, 0) LIMIT 3; ROLLBACK` got: **error, SQLSTATE P0001**. A valid-argument probe `rewards_report(1, 0.01)` in a read-write transaction got: **rows returned (row_count 0, emails 0)**. The same valid-argument call in a read-only transaction (what the server enforces) got: **error, SQLSTATE 25006**. In the same restored state the startup privilege audit refused to start the server (exit code 3). After the fix (EXECUTE revoked), the direct read-write call got: **error, SQLSTATE 42501**, the audit exits 0, and EXECUTE is revoked afterwards: True.
+
 ## Environment
 
 - Postgres version: 17.12 (Debian 17.12-1.pgdg13+1)

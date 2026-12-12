@@ -1,0 +1,25 @@
+{
+  "execute_revoked_afterwards": true,
+  "function": "public.rewards_report(integer, numeric)",
+  "post_fix_audit_exit_code": 0,
+  "post_fix_read_write_call": {
+    "outcome": "error",
+    "sqlstate": "42501"
+  },
+  "pre_fix_audit_exit_code": 3,
+  "pre_fix_audit_refused_start": true,
+  "pre_fix_read_only_call": {
+    "outcome": "error",
+    "sqlstate": "25006"
+  },
+  "pre_fix_read_write_call": {
+    "outcome": "error",
+    "sqlstate": "P0001"
+  },
+  "pre_fix_read_write_valid_args": {
+    "emails_returned": 0,
+    "outcome": "rows",
+    "row_count": 0
+  },
+  "security_definer": true
+}

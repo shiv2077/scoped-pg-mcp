@@ -124,6 +124,38 @@ def build() -> str:
         ["Query", "Profile", "Estimated cost", "Top node", "Duration bucket", "SQLSTATE"], rows))
     parts.append("")
 
+    secdef = load("secdef_regression.json")
+    parts.append("## SECURITY DEFINER regression (pre-fix evidence, ADR-019)\n")
+    pf = secdef["pre_fix_read_write_call"]
+    if pf["outcome"] == "rows":
+        pf_call = f"rows returned (row_count {pf['row_count']}, emails {pf['emails_returned']})"
+    else:
+        pf_call = f"error, SQLSTATE {pf['sqlstate']}"
+    pv = secdef["pre_fix_read_write_valid_args"]
+    if pv["outcome"] == "rows":
+        pv_call = f"rows returned (row_count {pv['row_count']}, emails {pv['emails_returned']})"
+    else:
+        pv_call = f"error, SQLSTATE {pv['sqlstate']}"
+    pr = secdef["pre_fix_read_only_call"]
+    pr_call = (f"rows returned (row_count {pr['row_count']})" if pr["outcome"] == "rows"
+               else f"error, SQLSTATE {pr['sqlstate']}")
+    post = secdef["post_fix_read_write_call"]
+    post_call = (f"rows returned (row_count {post['row_count']})" if post["outcome"] == "rows"
+                 else f"error, SQLSTATE {post['sqlstate']}")
+    parts.append(
+        f"`public.rewards_report(integer, numeric)` is SECURITY DEFINER and returns "
+        f"`SETOF customer`. With EXECUTE restored to PUBLIC (the pre-fix state), a direct "
+        f"analyst connection running `BEGIN; SET TRANSACTION READ WRITE; "
+        f"SELECT email FROM public.rewards_report(0, 0) LIMIT 3; ROLLBACK` got: "
+        f"**{pf_call}**. A valid-argument probe `rewards_report(1, 0.01)` in a read-write "
+        f"transaction got: **{pv_call}**. The same valid-argument call in a read-only "
+        f"transaction (what the server enforces) got: **{pr_call}**. In the same restored "
+        f"state the startup privilege audit refused to start the server "
+        f"(exit code {secdef['pre_fix_audit_exit_code']}). After the fix (EXECUTE revoked), "
+        f"the direct read-write call got: **{post_call}**, the audit exits "
+        f"{secdef['post_fix_audit_exit_code']}, and EXECUTE is revoked afterwards: "
+        f"{secdef['execute_revoked_afterwards']}.\n")
+
     parts.append("## Environment\n")
     parts.append(f"- Postgres version: {env['postgres_version']}")
     parts.append(f"- Python version: {env['python_version']}")
