@@ -37,6 +37,8 @@ suite:
 
 report:
 	$(PY) scripts/report.py
+	$(PY) scripts/make_diagram.py
+	$(PY) scripts/make_ablation_chart.py
 
 demo:
 	@set -a; [ -f .env ] && . ./.env; set +a; \

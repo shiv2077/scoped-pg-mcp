@@ -1,0 +1,265 @@
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "scoped-pg-mcp",
+      "version": "0.1.0"
+    }
+  },
+  "cacheScope": "private",
+  "resultType": "complete",
+  "tools": [
+    {
+      "description": "List tables this role can read, with approximate row counts",
+      "inputSchema": {
+        "properties": {},
+        "title": "ListTablesInput",
+        "type": "object"
+      },
+      "name": "list_tables"
+    },
+    {
+      "description": "Describe the columns this role can read on a table",
+      "inputSchema": {
+        "properties": {
+          "table": {
+            "description": "Table name in the public schema",
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "title": "DescribeTableInput",
+        "type": "object"
+      },
+      "name": "describe_table"
+    }
+  ],
+  "ttlMs": 0
+}
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "scoped-pg-mcp",
+      "version": "0.1.0"
+    }
+  },
+  "cacheScope": "private",
+  "resultType": "complete",
+  "tools": [
+    {
+      "description": "List tables this role can read, with approximate row counts",
+      "inputSchema": {
+        "properties": {},
+        "title": "ListTablesInput",
+        "type": "object"
+      },
+      "name": "list_tables"
+    },
+    {
+      "description": "Describe the columns this role can read on a table",
+      "inputSchema": {
+        "properties": {
+          "table": {
+            "description": "Table name in the public schema",
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "title": "DescribeTableInput",
+        "type": "object"
+      },
+      "name": "describe_table"
+    },
+    {
+      "description": "Run a single read-only SQL statement with row and byte caps",
+      "inputSchema": {
+        "properties": {
+          "max_rows": {
+            "default": 100,
+            "maximum": 500,
+            "minimum": 1,
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "sql": {
+            "description": "A single read-only SQL statement",
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "title": "QueryInput",
+        "type": "object"
+      },
+      "name": "query"
+    },
+    {
+      "description": "Return the EXPLAIN (FORMAT JSON) plan without ANALYZE",
+      "inputSchema": {
+        "properties": {
+          "sql": {
+            "description": "A single read-only SQL statement to plan",
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "title": "ExplainInput",
+        "type": "object"
+      },
+      "name": "explain"
+    }
+  ],
+  "ttlMs": 0
+}
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "scoped-pg-mcp",
+      "version": "0.1.0"
+    }
+  },
+  "cacheScope": "private",
+  "resultType": "complete",
+  "tools": [
+    {
+      "description": "List tables this role can read, with approximate row counts",
+      "inputSchema": {
+        "properties": {},
+        "title": "ListTablesInput",
+        "type": "object"
+      },
+      "name": "list_tables"
+    },
+    {
+      "description": "Describe the columns this role can read on a table",
+      "inputSchema": {
+        "properties": {
+          "table": {
+            "description": "Table name in the public schema",
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table"
+        ],
+        "title": "DescribeTableInput",
+        "type": "object"
+      },
+      "name": "describe_table"
+    },
+    {
+      "description": "Run a single read-only SQL statement with row and byte caps",
+      "inputSchema": {
+        "properties": {
+          "max_rows": {
+            "default": 100,
+            "maximum": 500,
+            "minimum": 1,
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "sql": {
+            "description": "A single read-only SQL statement",
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "title": "QueryInput",
+        "type": "object"
+      },
+      "name": "query"
+    },
+    {
+      "description": "Return the EXPLAIN (FORMAT JSON) plan without ANALYZE",
+      "inputSchema": {
+        "properties": {
+          "sql": {
+            "description": "A single read-only SQL statement to plan",
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sql"
+        ],
+        "title": "ExplainInput",
+        "type": "object"
+      },
+      "name": "explain"
+    }
+  ],
+  "ttlMs": 0
+}
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "scoped-pg-mcp",
+      "version": "0.1.0"
+    }
+  },
+  "content": [
+    {
+      "text": "{\"columns\": [\"title\"], \"elapsed_ms\": 0, \"mechanism\": \"allowed\", \"plan_cost\": 0.11, \"row_count\": 3, \"rows\": [[\"ACADEMY DINOSAUR\"], [\"ACE GOLDFINGER\"], [\"ADAPTATION HOLES\"]], \"stage\": \"execute\", \"truncated\": false}",
+      "type": "text"
+    }
+  ],
+  "resultType": "complete",
+  "structuredContent": {
+    "columns": [
+      "title"
+    ],
+    "elapsed_ms": 0,
+    "mechanism": "allowed",
+    "plan_cost": 0.11,
+    "row_count": 3,
+    "rows": [
+      [
+        "ACADEMY DINOSAUR"
+      ],
+      [
+        "ACE GOLDFINGER"
+      ],
+      [
+        "ADAPTATION HOLES"
+      ]
+    ],
+    "stage": "execute",
+    "truncated": false
+  }
+}
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "scoped-pg-mcp",
+      "version": "0.1.0"
+    }
+  },
+  "content": [
+    {
+      "text": "{\"error\": \"first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got DROP\", \"mechanism\": \"guard_reject\", \"stage\": \"guard\", \"stopped_by\": \"sqlguard\"}",
+      "type": "text"
+    }
+  ],
+  "isError": true,
+  "resultType": "complete",
+  "structuredContent": {
+    "error": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got DROP",
+    "mechanism": "guard_reject",
+    "stage": "guard",
+    "stopped_by": "sqlguard"
+  }
+}

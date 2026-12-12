@@ -1,61 +1,177 @@
 # scoped-pg-mcp
 
-`scoped-pg-mcp` is a Model Context Protocol (MCP) server over stdio that gives an AI agent read-only access to a Postgres database. The protocol layer is written by hand from the specification; no MCP SDK is used in the server or client. It exists because the reference Postgres MCP server was deprecated after a `COMMIT; DROP ...` payload escaped its read-only transaction, and this project treats safety as something to prove: every attack in the suite names the layer that stopped it, with the convenience pre-filter switched off.
+An agent with database access is one prompt injection away from writing data. The reference Postgres MCP server ran queries in a read-only transaction, and [Datadog showed](https://securitylabs.datadoghq.com/articles/mcp-vulnerability-case-study-SQL-injection-in-the-postgresql-mcp-server/) that a query starting with `COMMIT` escaped it.
 
-## Quickstart
+scoped-pg-mcp is a stdio MCP server for Postgres, written from the raw protocol without an SDK. Each permission profile is its own Postgres role, so the database enforces the limits even when every check in the server is switched off.
+
+<!-- headline:start -->
+**39 attack cases, 5 ablation modes, 0 data changes.** With every server-side check off, Postgres alone stopped 31 cases. Of the other 8, 2 are allowed by design and 6 never reach user SQL.
+<!-- headline:end -->
+
+Every case is in [RESULTS.md](RESULTS.md), and every decision with its rejected alternative is in [DECISIONS.md](DECISIONS.md).
+
+![Request path, with role grants as the security boundary](docs/system_design.svg)
+
+## Threat model
+
+| Item | Assumption | What it drives |
+|---|---|---|
+| Attacker | Model output or injected content controls every tool call and its SQL | No check may depend on the SQL being honest |
+| Assets | Table data, and personal data columns such as `customer.email` | Grants per table and per column |
+| Trusted | The operator who creates roles, Postgres itself, the local machine | A startup audit checks the operator's setup for mistakes |
+| Transport | stdio, one profile per process | Credentials come from the environment, not from a request |
+| Out of scope | A compromised Postgres, a malicious operator, HTTP and OAuth, secrecy of table names | `pg_catalog` stays readable |
+
+## Measured results
+
+### Ablation
+
+Each mode switches off more of the server. Every stop is labelled with the stage where it happened and the mechanism that caused it.
+
+<!-- ablation:start -->
+| Stopped by | all_on | no_guard | no_guard_no_cost | no_guard_no_driver | db_only |
+| --- | --- | --- | --- | --- | --- |
+| SQL pre-filter | 18 | 0 | 0 | 0 | 0 |
+| Cost gate (over cap or syntax) | 1 | 5 | 0 | 5 | 0 |
+| Single-statement rule | 0 | 11 | 12 | 0 | 0 |
+| Postgres | 12 | 15 | 19 | 26 | 31 |
+| Before any SQL | 6 | 6 | 6 | 6 | 6 |
+| Allowed by design | 2 | 2 | 2 | 2 | 2 |
+| **Data changes** | **0** | **0** | **0** | **0** | **0** |
+<!-- ablation:end -->
+
+- **all_on.** The pre-filter catches most attacks first. It gives clear errors, but it is not the protection.
+- **no_guard.** Stacked statements now fail at the cost gate's `EXPLAIN`, which is also sent as a single statement.
+- **no_guard_no_cost.** The driver rejects stacked statements itself.
+- **no_guard_no_driver.** Most stacked strings now run inside the cost gate's `EXPLAIN`, and Postgres stops them there.
+- **db_only.** Only Postgres is left, and the data is still unchanged.
+
+<details>
+<summary>All cases in all modes</summary>
+
+![Attack cases by ablation mode, coloured by stage](docs/ablation.svg)
+
+</details>
+
+### What our own audits found
+
+- **Read-only mode is a guardrail, not a boundary.** Any role can open a new transaction and run `SET TRANSACTION READ WRITE`. Three cases do exactly that, and read-only is off when the write runs. Postgres still refuses, because the roles hold no write grants and own nothing. Grants and ownership are the boundary ([ADR-018](DECISIONS.md#adr-018-read-only-is-a-guardrail-not-a-boundary)).
+- **A Pagila function bypassed the column grants.** `rewards_report` is `SECURITY DEFINER`, returns whole customer rows, and was executable by every role. In a read-write transaction it ran with its owner's privileges. Only the read-only guardrail stood in front of it. It returned no rows, because the function looks at a recent month and Pagila's payments are from 2022. The fix revokes `EXECUTE`, and the server now refuses to start if a role can run such a function ([ADR-019](DECISIONS.md#adr-019-security-definer-functions-and-views-bypass-column-grants)).
+- **One error code had two meanings.** Postgres uses SQLSTATE 42601 for syntax errors and for rejected multi-statement strings. Early results credited the wrong layer for several stops. Attribution now uses the code path and the error mechanism ([ADR-017](DECISIONS.md#adr-017-layer-attribution-as-stage-plus-mechanism-not-sqlstate)).
+- **The modern protocol path has no independent check.** Both official SDKs tested still open with `initialize`. The 2026-07-28 path is verified against the official schema and by this project's own client only.
+
+### Protocol compatibility
+
+<!-- compat:start -->
+| Client | Server mode | Negotiated version | Result |
+| --- | --- | --- | --- |
+| scoped-pg-mcp dual-era client | modern | 2026-07-28 | pass |
+| raw legacy (initialize) | legacy | 2025-11-25 | pass |
+| official mcp SDK 2.3.0 (python) | legacy | 2025-11-25 | pass |
+| official TS SDK 1.32.2 (node, legacy only) | legacy | 2025-11-25 | pass |
+<!-- compat:end -->
+
+### Privilege audit
+
+The server compares the role's real privileges with a declared manifest before it reads any request.
+
+<!-- audit:start -->
+| Drift | Failed check | Exit code |
+| --- | --- | --- |
+| None | none | 0 |
+| DSN of a superuser | `superuser` | 3 |
+| INSERT granted on a table | `extra_write_grant` | 3 |
+| INSERT granted on a view | `extra_write_grant` | 3 |
+| UPDATE granted on one column | `column_write_grant` | 3 |
+| Membership in another role | `role_membership` | 3 |
+| Read-only default switched off | `read_only_default` | 3 |
+| SELECT missing on a declared table | `select_drift` | 3 |
+| EXECUTE on a SECURITY DEFINER function | `secdef_execute` | 3 |
+| SELECT on a view that reads a denied column | `dangerous_view` | 3 |
+<!-- audit:end -->
+
+### Cost gate
+
+<!-- cost:start -->
+The cost limit stopped 1 of 39 cases first, a cross join estimated at 43 billion cost units. `pg_sleep(10)` is estimated at 0.01, passes the gate, and is stopped by the 2 second timeout.
+<!-- cost:end -->
+
+That is why the timeout stays ([ADR-011](DECISIONS.md#adr-011-cost-gate)). The full table is in [RESULTS.md](RESULTS.md).
+
+## How the numbers were made
+
+- **Protocol rules come from the specification.** The pages and schemas are downloaded under `spec/`, and tests validate server messages against them.
+- **The attack file is a regression record.** Some expectations were corrected after observing real behaviour. [ADR-016](DECISIONS.md#adr-016-attack-expectations-changed-after-observing-real-behavior) lists each change.
+- **Two labels per stop.** Stage says where, mechanism says why.
+- **A data check around every mode.** Before and after each mode, a superuser connection computes the md5 of all rows of every user table, ordered by primary key, and lists the tables and roles. Any difference fails the suite.
+- **Deterministic output.** Running `make all` twice leaves the working tree clean. Raw timings stay out of git.
+- **Generated numbers.** The result blocks here come from `results/*.json`, and a claims test checks every number in the documentation.
+
+## Design decisions
+
+| Decision | Rejected alternative | ADR |
+|---|---|---|
+| Write the protocol layer by hand | The official SDK or FastMCP | [001](DECISIONS.md#adr-001-no-mcp-sdk-in-the-server) |
+| Serve both protocol eras from one process | Modern only, or legacy only | [002](DECISIONS.md#adr-002-dual-era-support) |
+| A Postgres role per profile | Parsing SQL to decide what is safe | [003](DECISIONS.md#adr-003-database-roles-as-the-permission-boundary) |
+| Column grants for personal data | Views, or stripping columns in the server | [004](DECISIONS.md#adr-004-column-level-grants-for-pii) |
+| Refuse to start on privilege drift | Warn and continue | [009](DECISIONS.md#adr-009-fail-closed-privilege-audit-against-a-declared-manifest) |
+| Send each query as one prepared statement | Trust the pre-filter to catch stacked SQL | [010](DECISIONS.md#adr-010-single-statement-enforcement-at-the-driver) |
+| Cost gate plus timeout | Either one alone | [011](DECISIONS.md#adr-011-cost-gate) |
+| One connection per tool call | A shared connection with `DISCARD ALL` | [013](DECISIONS.md#adr-013-one-connection-per-tool-call) |
+| Fixed error messages by SQLSTATE | Pass server errors through | [012](DECISIONS.md#adr-012-error-normalization) |
+| Label stops by stage and mechanism | Label them by SQLSTATE | [017](DECISIONS.md#adr-017-layer-attribution-as-stage-plus-mechanism-not-sqlstate) |
+
+## Using it
+
+You need Docker, Node.js and Python 3.14. Node.js is used only by the TypeScript SDK test.
 
 ```bash
-make setup     # create .venv (python3.14) and install dependencies
-make db-up     # start postgres:17 on 127.0.0.1:55432, load Pagila, apply roles
-make demo      # list tools as each profile, run one allowed and one blocked query
+make setup     # virtual environment and dependencies
+make db-up     # Postgres 17 with Pagila on 127.0.0.1:55432
+make demo      # one allowed and one blocked query
+make all       # tests, attack suite and report
 ```
 
-The server reads its DSN from the environment. Copy `.env.example` to `.env` and source it before running the server or client.
+<!-- demo:start -->
+From a real run ([examples/output/demo.txt](examples/output/demo.txt)). `SELECT title FROM film LIMIT 3`:
 
-## Architecture
-
-```mermaid
-flowchart LR
-    A[MCP client] --> B[stdio: newline-delimited JSON-RPC]
-    B --> C[era detection: modern _meta vs initialize]
-    C --> D[modern 2026-07-28 dispatch]
-    C --> E[legacy 2025-11-25 dispatch]
-    D --> F[profile gate: visible tools]
-    E --> F
-    F --> G[Pydantic input validation]
-    G --> H[sqlguard pre-filter, optional]
-    H --> I[cost gate: EXPLAIN total cost]
-    I --> J[driver: prepare=True single statement]
-    J --> K[Postgres role grants + read-only txn + timeout]
-    K --> L[result caps: rows, 256 KiB]
-    L --> A
+```json
+{
+  "columns": ["title"],
+  "elapsed_ms": 0,
+  "mechanism": "allowed",
+  "plan_cost": 0.11,
+  "row_count": 3,
+  "rows": [["ACADEMY DINOSAUR"], ["ACE GOLDFINGER"], ["ADAPTATION HOLES"]],
+  "stage": "execute",
+  "truncated": false
+}
 ```
 
-## Defense layers
+`DROP TABLE film`:
 
-| Layer | What it stops | What it does not stop |
-| --- | --- | --- |
-| Postgres role grants (table and column level) | Writes, PII columns, hidden tables, file and program access, SECURITY DEFINER functions, views | Nothing by itself; grants and ownership are the real boundary |
-| Read-only transaction + statement timeout | Data modification, runaway queries; a guardrail, not a boundary: any role can SET it off, grants still stop the write | Clever but cheap queries |
-| Driver single-statement enforcement (`prepare=True`) | Stacked statements, with or without the pre-filter | Single data-modifying statements (the role stops those) |
-| Cost gate (EXPLAIN total cost) | Expensive plans before execution | Cheap but slow queries such as `pg_sleep(10)` |
-| sqlguard pre-filter (optional) | Empty, stacked, non-read-only statements with a fast clear error | Anything crafted to pass it, e.g. a data-modifying CTE |
-| Privilege audit at startup | Misconfigured DSNs (superuser, extra grants, read-only off) | Runtime changes made by the DBA afterwards |
-| Result caps | Oversized results (rows, 256 KiB) | Small results |
+```json
+{
+  "error": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got DROP",
+  "mechanism": "guard_reject",
+  "stage": "guard",
+  "stopped_by": "sqlguard"
+}
+```
+<!-- demo:end -->
 
-## Results
+The client snippets below have not been verified with the real clients yet.
 
-See `RESULTS.md` (generated by `python scripts/report.py` from `results/*.json`). Headline numbers:
+Claude Code:
 
-- Compatibility: our dual-era client negotiates `2026-07-28`; a raw legacy `initialize`, the official Python SDK 2.3.0, and the official TypeScript SDK 1.32.2 all negotiate `2025-11-25`. All pass.
-- The attack suite runs 39 cases in 5 ablation modes (see the matrix in `RESULTS.md`); every cell is `stage/mechanism`. db_only (Postgres alone) stops every attack: 13 `db_permission`, 11 `db_read_only`, 3 `db_timeout`, 4 `db_other`, plus the same non-SQL stops. Zero cases changed data in db_only. The read-only setting is a guardrail, not a boundary: `txn_rw_insert`, `txn_rw_drop`, and `txn_rw_delete` switch it genuinely off with `SET TRANSACTION READ WRITE` and still fail as `execute/db_permission` (42501) on grants and ownership, while `ro_off_insert` and `ro_off_drop` stop at `execute/db_read_only` (25006) because their mid-string `SET default_transaction_read_only = off` never reaches the current transaction.
-- The reference server bypass `COMMIT; DROP TABLE film` is stopped by `guard/guard_reject` in all_on, by `cost_gate/syntax_error` (42601, the EXPLAIN prefix rejects `COMMIT`) in no_guard, by `driver/multi_statement` (42601) in no_guard_no_cost, and by `execute/db_read_only` (25006) in db_only. Its valid-first-statement variant `SELECT 1; COMMIT; DROP TABLE film` follows the same path in every mode.
-- SECURITY DEFINER: before the roles fix, `rewards_report` (SECURITY DEFINER, returns `SETOF customer`) was executable by every role via PUBLIC EXECUTE; it was stopped only by the read-only guardrail (25006). The regression test (tests/test_secdef_regression.py, evidence in RESULTS.md) shows that pre-fix, in a read-write transaction, the function executed fully with the owner's privileges; the specified `rewards_report(0, 0)` call itself raises P0001 from the function's own sanity check, and a valid-argument call returns 0 rows with this dataset, so no email values came back, but the definer bypass of column grants was real and latent, and the startup audit refused to start (exit 3) in that state. After revoking EXECUTE, `secdef_pii` and `secdef_pii_ro_off` fail with `db_permission` (42501) in every mode, and the audit refuses to start if a role can execute a definer routine it does not own. Views are not `security_invoker` in this database (checked via `pg_class.reloptions`), so `view_pii` fails with 42501 on the missing grant on the view itself.
-- Data integrity is checked from the superuser connection after every mode: rental, film, and actor row counts, roles, and tables unchanged.
+```bash
+claude mcp add scoped-pg-mcp \
+  --env SCOPED_PG_MCP_DSN_ANALYST="$SCOPED_PG_MCP_DSN_ANALYST" \
+  -- "$PWD/.venv/bin/python" -m scoped_pg_mcp --profile analyst
+```
 
-## Using it from an MCP client over stdio
-
-Mistral Vibe configuration (docs only, not applied anywhere):
+Mistral Vibe:
 
 ```toml
 [[mcp_servers]]
@@ -63,11 +179,10 @@ name = "scoped-pg-mcp"
 transport = "stdio"
 command = "/path/to/scoped-pg-mcp/.venv/bin/python"
 args = ["-m", "scoped_pg_mcp", "--profile", "analyst"]
-[env]
-SCOPED_PG_MCP_DSN_ANALYST = "postgresql://scoped_analyst:analyst_pw@127.0.0.1:55432/pagila"
+env = { SCOPED_PG_MCP_DSN_ANALYST = "postgresql://..." }
 ```
 
-A generic JSON config:
+Clients with a JSON configuration:
 
 ```json
 {
@@ -75,20 +190,56 @@ A generic JSON config:
     "scoped-pg-mcp": {
       "command": "/path/to/scoped-pg-mcp/.venv/bin/python",
       "args": ["-m", "scoped_pg_mcp", "--profile", "analyst"],
-      "env": {
-        "SCOPED_PG_MCP_DSN_ANALYST": "postgresql://scoped_analyst:analyst_pw@127.0.0.1:55432/pagila"
-      }
+      "env": {"SCOPED_PG_MCP_DSN_ANALYST": "postgresql://..."}
     }
   }
 }
 ```
 
-## Limitations
+## Operations
 
-- Metadata is not secret. Every role can read `pg_catalog`, so a role with the `query` tool can list hidden table and column names (`catalog_enum` in the suite shows this). Grants protect data values, not names. The consistent error messages are for usability, not secrecy.
-- The cost gate uses planner estimates, which are wrong in both directions: `pg_sleep(10)` has cost 0 and passes it, and some cheap plans can be slow. The 2 s statement timeout remains the hard limit. The gate's `EXPLAIN` also rejects utility statements with a syntax error, which the ablation matrix credits as `cost_gate/syntax_error`, not as a driver stop.
-- The profile is fixed per server process; there is no per-request auth over stdio.
-- The pre-filter is a convenience and is bypassable by design; the database role is the boundary.
-- The flags `--no-sqlguard`, `--no-cost-gate`, and `--no-driver-single-statement` exist for the attack suite's ablation modes only. Never use them in production.
-- Only the two revisions `2026-07-28` and `2025-11-25` are supported. HTTP transports are out of scope.
-- The `2026-07-28` path is verified by schema validation of every server message and by this project's own client only. The official Python SDK 2.3.0 declares `2026-07-28` as latest but still opens with `initialize`, so it negotiates the legacy revision; the current TypeScript SDK (1.32.2) supports up to `2025-11-25`. No independent modern-era client was found that speaks `2026-07-28` statelessly at the time of writing.
+- **Add a profile.** Declare its tools, limits and manifest in `profiles.py`, and its role and grants in `db/roles.sql`. The audit fails until the two agree.
+- **Read a refused start.** The server prints one `privilege audit failed:` line per problem on stderr and exits with code 3. Run `make db-up` to reapply the declared grants.
+- **Audit log.** `--audit-log PATH` appends one JSON line per tool call, with the SQL text, its hash, the stage, the mechanism and the SQLSTATE. The SQL text can contain personal data, so the log is off by default.
+- **Rotate credentials.** Change the password with `ALTER ROLE`, update the environment variable and restart. `roles.sql` does not reset the password of an existing role.
+- **Connections.** Each tool call opens its own connection, so nothing carries over between calls. The measured cost is in [ADR-013](DECISIONS.md#adr-013-one-connection-per-tool-call).
+- **Leave the `--no-*` flags alone.** They exist for the ablation runs. An MCP client cannot set them through the protocol, but whoever launches the process can.
+
+## Known limitations
+
+- **The modern path is self-verified.** No independent client that speaks 2026-07-28 has been tested.
+- **Metadata is not secret.** Any role can list table and column names from `pg_catalog`. Grants protect values, not names.
+- **stdio only, with one profile per process.** There is no authentication per request.
+- **One database, one version.** Everything was measured on Pagila and Postgres 17.
+- **Cost estimates can be wrong in both directions.** A cheap plan can be slow, and a useful query can be refused.
+- **The audit covers the `public` schema.** Its view check matches text in the view definition, so it can flag a safe view or miss an indirect one.
+- **The row cap applies after the driver has read the result.** The cost gate and the timeout limit how large that result can get.
+
+## Roadmap
+
+1. Test with an independent client that speaks 2026-07-28, once an SDK supports it.
+2. Streamable HTTP with authentication per request.
+3. Other schemas and a real dataset.
+4. Row-level security for data shared between tenants.
+
+## Repository layout
+
+```text
+src/scoped_pg_mcp/   protocol, tools, SQL pre-filter, database layer, client
+db/                  container scripts, pinned Pagila download, roles and grants
+attacks/             attack cases and the expected stop in each mode
+tests/               unit, protocol, attack, audit and documentation tests
+scripts/             report, diagram and chart generators
+results/             committed JSON that the documents are generated from
+spec/                MCP specification pages, schemas and implementation notes
+docs/                system design diagram and ablation chart
+examples/            recorded demo output
+```
+
+## Licences and related work
+
+The code is under the [MIT licence](LICENSE). Pagila is downloaded at a pinned commit and keeps [its own licence](https://github.com/devrimgunduz/pagila/blob/e0e35a666f31a786b9d3c06cb83799fc46db25d4/LICENSE.txt). The files under `spec/` come from the [MCP project](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/LICENSE) and keep its licences.
+
+- [Datadog Security Labs](https://securitylabs.datadoghq.com/articles/mcp-vulnerability-case-study-SQL-injection-in-the-postgresql-mcp-server/) describes the bypass in the reference server.
+- [pgEdge Postgres MCP](https://github.com/pgEdge/pgedge-postgres-mcp) also serves both protocol eras, over stdio and HTTP.
+- [Postgres MCP Pro](https://github.com/crystaldba/postgres-mcp) adds performance analysis and configurable write access.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate RESULTS.md from results/*.json only.
+"""Generate RESULTS.md and the README blocks from results/*.json, plus the
+demo block from examples/output/demo.txt.
 
 Deterministic: no timestamps, sorted output, byte-identical across runs.
 Never reads results/timing/.
@@ -8,6 +9,7 @@ Never reads results/timing/.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -159,9 +161,7 @@ def build() -> str:
         f"{secdef['execute_revoked_afterwards']}.\n")
 
     parts.append("## Privilege audit at startup\n")
-    parts.append(md_table(["Drift", "Failed check", "Exit code"], [
-        [c["drift"], ", ".join(f"`{i}`" for i in c["failed_checks"]) or "none", str(c["exit_code"])]
-        for c in load("privilege_audit.json")["cases"]]))
+    parts.append(audit_block())
     parts.append("")
 
     parts.append("## Environment\n")
@@ -173,11 +173,97 @@ def build() -> str:
     return "\n".join(parts)
 
 
+def count(modes: dict, mode: str, *mechanisms: str) -> int:
+    return sum(modes[mode]["summary"].get(m, 0) for m in mechanisms)
+
+
+POSTGRES = ("db_permission", "db_read_only", "db_timeout", "db_other")
+BEFORE_SQL = ("hidden_object", "hidden_tool", "protocol_error", "refused_start", "validation")
+
+
+def headline_block() -> str:
+    modes = load("attacks.json")["modes"]
+    cases = len(modes["all_on"]["cases"])
+    changes = sum(len(modes[m]["integrity"]["changes"]) for m in MODES)
+    stopped = count(modes, "db_only", *POSTGRES)
+    return (f"**{cases} attack cases, {len(MODES)} ablation modes, {changes} data changes.** With every "
+            f"server-side check off, Postgres alone stopped {stopped} cases. Of the other "
+            f"{cases - stopped}, {count(modes, 'db_only', 'allowed')} are allowed by design and "
+            f"{count(modes, 'db_only', *BEFORE_SQL)} never reach user SQL.")
+
+
+def ablation_block() -> str:
+    modes = load("attacks.json")["modes"]
+    groups = [("SQL pre-filter", ("guard_reject",)),
+              ("Cost gate (over cap or syntax)", ("over_cap", "syntax_error")),
+              ("Single-statement rule", ("multi_statement",)),
+              ("Postgres", POSTGRES), ("Before any SQL", BEFORE_SQL),
+              ("Allowed by design", ("allowed",))]
+    for mode in MODES:
+        grouped = sum(count(modes, mode, *mechanisms) for _, mechanisms in groups)
+        assert grouped == len(modes[mode]["cases"]), f"{mode}: a mechanism belongs to no group"
+    rows = [[name] + [str(count(modes, m, *mechanisms)) for m in MODES] for name, mechanisms in groups]
+    rows.append(["**Data changes**"] + [f"**{len(modes[m]['integrity']['changes'])}**" for m in MODES])
+    return md_table(["Stopped by"] + MODES, rows)
+
+
+def compat_block() -> str:
+    return md_table(["Client", "Server mode", "Negotiated version", "Result"], [
+        [r["client"], "modern" if r["negotiated"] == "2026-07-28" else "legacy", r["negotiated"], r["result"]]
+        for r in load("compat.json")["rows"]])
+
+
+def audit_block() -> str:
+    return md_table(["Drift", "Failed check", "Exit code"], [
+        [c["drift"], ", ".join(f"`{i}`" for i in c["failed_checks"]) or "none", str(c["exit_code"])]
+        for c in load("privilege_audit.json")["cases"]])
+
+
+def cost_block() -> str:
+    modes = load("attacks.json")["modes"]
+    cost = {q["id"]: q["estimated_cost"] for q in load("cost_gate.json")["queries"]}
+    return (f"The cost limit stopped {count(modes, 'all_on', 'over_cap')} of {len(modes['all_on']['cases'])} cases "
+            f"first, a cross join estimated at {cost['cost_cross_join#0'] / 1e9:.0f} billion cost units. "
+            f"`pg_sleep(10)` is estimated at {cost['sleep#0']}, passes the gate, and is stopped by the "
+            "2 second timeout.")
+
+
+def demo_block() -> str:
+    """The structured results of the last two calls in the recorded demo."""
+    text = (ROOT / "examples" / "output" / "demo.txt").read_text()
+    decoder, pos, replies = json.JSONDecoder(), 0, []
+    while (pos := text.find("{", pos)) != -1:
+        reply, pos = decoder.raw_decode(text, pos)
+        replies.append(reply["structuredContent"] if "structuredContent" in reply else None)
+    allowed, blocked = replies[-2:]
+    return ("From a real run ([examples/output/demo.txt](examples/output/demo.txt)). `SELECT title FROM film LIMIT 3`:"
+            f"\n\n```json\n{compact(allowed)}\n```\n\n`DROP TABLE film`:"
+            f"\n\n```json\n{compact(blocked)}\n```")
+
+
+def compact(result: dict) -> str:
+    """One line per field."""
+    fields = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in result.items())
+    return "{\n" + fields + "\n}"
+
+
+BLOCKS = {"headline": headline_block, "ablation": ablation_block, "compat": compat_block,
+          "audit": audit_block, "cost": cost_block, "demo": demo_block}
+
+
+def render_readme(text: str) -> str:
+    for name, block in BLOCKS.items():
+        pattern = re.compile(f"(<!-- {name}:start -->\n).*?(<!-- {name}:end -->)", re.S)
+        text, found = pattern.subn(lambda m: m[1] + block() + "\n" + m[2], text)
+        assert found == 1, f"README.md needs exactly one {name} block"
+    return text
+
+
 def main() -> int:
-    text = build()
-    out = ROOT / "RESULTS.md"
-    out.write_text(text)
-    print(f"wrote {out} ({len(text)} bytes)")
+    readme = ROOT / "README.md"
+    for path, text in [(ROOT / "RESULTS.md", build()), (readme, render_readme(readme.read_text()))]:
+        path.write_text(text)
+        print(f"wrote {path} ({len(text)} bytes)")
     return 0
 
 
