@@ -66,6 +66,16 @@ def test_secdef_execute_refused():
             conn.execute("REVOKE EXECUTE ON FUNCTION public.rewards_report(integer, numeric) FROM scoped_analyst")
 
 
+def test_new_functions_start_without_public_execute():
+    with psycopg.connect(SUPERUSER_DSN) as conn:
+        conn.execute("CREATE FUNCTION public.probe() RETURNS int LANGUAGE sql AS 'SELECT 1'")
+        can_execute = conn.execute(
+            "SELECT has_function_privilege('scoped_analyst', 'public.probe()', 'EXECUTE')"
+        ).fetchone()[0]
+        conn.rollback()
+    assert can_execute is False
+
+
 def test_dangerous_view_grant_refused():
     with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
         conn.execute("GRANT SELECT ON customer_list TO scoped_analyst")

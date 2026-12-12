@@ -56,9 +56,10 @@ REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
 REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM scoped_reader, scoped_analyst, scoped_auditor;
 REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM scoped_reader, scoped_analyst, scoped_auditor;
--- PG17 accepts only FUNCTIONS as the default-privileges target for routines;
--- it covers procedures too. There are no procedures in pagila.
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+-- No IN SCHEMA here: PUBLIC's EXECUTE is a global default, and Postgres
+-- ignores a per-schema revoke of a global default. FUNCTIONS covers
+-- procedures too.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 
 -- reader: catalog only, no SELECT on user tables.
 
