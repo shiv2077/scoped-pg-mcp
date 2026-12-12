@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     if failures:
         for failure in failures:
-            print(f"privilege audit failed: {failure}", file=sys.stderr)
+            print(f"privilege audit failed [{failure.check}]: {failure.message}", file=sys.stderr)
         return 3
 
     audit_log = AuditLog(args.audit_log) if args.audit_log else None

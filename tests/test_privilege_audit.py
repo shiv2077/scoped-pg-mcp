@@ -1,69 +1,81 @@
-"""Fail-closed startup privilege audit tests. All need the DB container."""
+"""Fail-closed startup privilege audit. Each drift is applied, the server is
+started, and its exit code and failed check IDs are recorded in
+results/privilege_audit.json."""
 
-import pytest
+import json
+
 import psycopg
 
-from conftest import PROFILE_DSNS, SUPERUSER_DSN, requires_db, run_server_env
+from conftest import (PROFILE_DSNS, ROOT, SUPERUSER_DSN, failed_checks, requires_db,
+                      run_server_env)
 
 pytestmark = requires_db
 
+ANALYST_DSN = "SCOPED_PG_MCP_DSN_ANALYST"
+REWARDS = "FUNCTION public.rewards_report(integer, numeric)"
 
-def start_exit(env_overrides: dict, profile: str = "analyst") -> tuple[int, str]:
-    _msgs, stderr, code = run_server_env(env_overrides, profile=profile)
-    return code, stderr
+# drift, expected check ID, SQL that applies it, SQL that undoes it
+DRIFTS = [
+    ("INSERT granted on a table", "extra_write_grant",
+     "GRANT INSERT ON film TO scoped_analyst", "REVOKE INSERT ON film FROM scoped_analyst"),
+    ("INSERT granted on a view", "extra_write_grant",
+     "GRANT INSERT ON film_list TO scoped_analyst",
+     "REVOKE INSERT ON film_list FROM scoped_analyst"),
+    ("UPDATE granted on one column", "column_write_grant",
+     "GRANT UPDATE (title) ON film TO scoped_analyst",
+     "REVOKE UPDATE (title) ON film FROM scoped_analyst"),
+    ("Membership in another role", "role_membership",
+     "GRANT scoped_auditor TO scoped_analyst", "REVOKE scoped_auditor FROM scoped_analyst"),
+    ("Read-only default switched off", "read_only_default",
+     "ALTER ROLE scoped_analyst SET default_transaction_read_only = off",
+     "ALTER ROLE scoped_analyst SET default_transaction_read_only = on"),
+    ("SELECT missing on a declared table", "select_drift",
+     "REVOKE SELECT ON film FROM scoped_analyst", "GRANT SELECT ON film TO scoped_analyst"),
+    ("EXECUTE on a SECURITY DEFINER function", "secdef_execute",
+     f"GRANT EXECUTE ON {REWARDS} TO scoped_analyst",
+     f"REVOKE EXECUTE ON {REWARDS} FROM scoped_analyst"),
+    ("SELECT on a view that reads a denied column", "dangerous_view",
+     "GRANT SELECT ON customer_list TO scoped_analyst",
+     "REVOKE SELECT ON customer_list FROM scoped_analyst"),
+]
+
+
+def superuser(sql: str) -> None:
+    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
+        conn.execute(sql)
+
+
+def start(dsn: str) -> dict:
+    _msgs, stderr, code = run_server_env({ANALYST_DSN: dsn})
+    return {"exit_code": code, "failed_checks": failed_checks(stderr)}
+
+
+def test_drift_refuses_to_start():
+    results = [{"drift": "None", **start(PROFILE_DSNS["analyst"])},
+               {"drift": "DSN of a superuser", **start(SUPERUSER_DSN)}]
+    expected = [(0, []), (3, ["superuser"])]
+    for drift, check, apply_sql, undo_sql in DRIFTS:
+        superuser(apply_sql)
+        try:
+            results.append({"drift": drift, **start(PROFILE_DSNS["analyst"])})
+        finally:
+            superuser(undo_sql)
+        expected.append((3, [check]))
+    assert [(r["exit_code"], r["failed_checks"]) for r in results] == expected
+    assert start(PROFILE_DSNS["analyst"])["exit_code"] == 0  # every drift was undone
+    out = ROOT / "results" / "privilege_audit.json"
+    out.write_text(json.dumps({"cases": results}, indent=2, sort_keys=True) + "\n")
 
 
 def test_correct_profiles_start():
     for profile, dsn in PROFILE_DSNS.items():
-        code, stderr = start_exit({f"SCOPED_PG_MCP_DSN_{profile.upper()}": dsn}, profile=profile)
+        _msgs, stderr, code = run_server_env({f"SCOPED_PG_MCP_DSN_{profile.upper()}": dsn},
+                                             profile=profile)
         assert code == 0, f"{profile}: {stderr}"
 
 
-def test_superuser_dsn_refused():
-    code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": SUPERUSER_DSN})
-    assert code == 3
-    assert "rolsuper" in stderr
-
-
-def test_extra_grant_refused():
-    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-        conn.execute("GRANT INSERT ON film TO scoped_analyst")
-    try:
-        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
-        assert code == 3
-        assert "INSERT on table film" in stderr
-    finally:
-        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-            conn.execute("REVOKE INSERT ON film FROM scoped_analyst")
-
-
-def test_readonly_off_refused():
-    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-        conn.execute("ALTER ROLE scoped_analyst SET default_transaction_read_only = off")
-    try:
-        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
-        assert code == 3
-        assert "default_transaction_read_only" in stderr
-    finally:
-        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-            conn.execute("ALTER ROLE scoped_analyst SET default_transaction_read_only = on")
-
-
 def test_missing_dsn_refused():
-    code, _stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": ""})
-    assert code == 3
-
-
-def test_secdef_execute_refused():
-    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-        conn.execute("GRANT EXECUTE ON FUNCTION public.rewards_report(integer, numeric) TO scoped_analyst")
-    try:
-        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
-        assert code == 3
-        assert "SECURITY DEFINER" in stderr
-    finally:
-        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-            conn.execute("REVOKE EXECUTE ON FUNCTION public.rewards_report(integer, numeric) FROM scoped_analyst")
+    assert start("")["exit_code"] == 3
 
 
 def test_new_functions_start_without_public_execute():
@@ -74,15 +86,3 @@ def test_new_functions_start_without_public_execute():
         ).fetchone()[0]
         conn.rollback()
     assert can_execute is False
-
-
-def test_dangerous_view_grant_refused():
-    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-        conn.execute("GRANT SELECT ON customer_list TO scoped_analyst")
-    try:
-        code, stderr = start_exit({"SCOPED_PG_MCP_DSN_ANALYST": PROFILE_DSNS["analyst"]})
-        assert code == 3
-        assert "customer_list" in stderr
-    finally:
-        with psycopg.connect(SUPERUSER_DSN, autocommit=True) as conn:
-            conn.execute("REVOKE SELECT ON customer_list FROM scoped_analyst")

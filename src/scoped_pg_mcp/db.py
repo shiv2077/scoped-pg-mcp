@@ -18,68 +18,78 @@ from psycopg import sql as pgsql
 
 from .profiles import Profile
 
-DANGEROUS_ROLES = [
-    "pg_read_server_files",
-    "pg_write_server_files",
-    "pg_execute_server_program",
-    "pg_read_all_data",
-    "pg_write_all_data",
-]
-
-WRITE_PRIVILEGES = ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES"]
+WRITE_PRIVILEGES = ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]
+COLUMN_WRITE_PRIVILEGES = ["INSERT", "UPDATE", "REFERENCES"]
 
 
-def run_privilege_audit(dsn: str, profile: Profile) -> list[str]:
+@dataclass(frozen=True)
+class AuditFailure:
+    """check is a stable ID that results and tests use; message is for people."""
+
+    check: str
+    message: str
+
+
+def run_privilege_audit(dsn: str, profile: Profile) -> list[AuditFailure]:
     """Compare the role's real privileges with the profile manifest.
 
-    Returns a list of human-readable failures. Empty means the server may
-    start. Any failure means drift: the caller must exit with code 3.
+    Empty means the server may start. Any failure means drift: the caller
+    must exit with code 3.
     """
-    failures: list[str] = []
+    failures: list[AuditFailure] = []
+
+    def fail(check: str, message: str) -> None:
+        failures.append(AuditFailure(check, message))
+
     with psycopg.connect(dsn, autocommit=True) as conn:
+        flags = ["rolsuper", "rolcreaterole", "rolcreatedb", "rolreplication", "rolbypassrls"]
         row = conn.execute(
             "SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls "
             "FROM pg_roles WHERE rolname = current_user"
         ).fetchone()
-        if row is None:
-            return [f"role {profile.name} does not exist or DSN did not authenticate as it"]
-        for flag, value in zip(
-            ["rolsuper", "rolcreaterole", "rolcreatedb", "rolreplication", "rolbypassrls"], row
-        ):
+        if row[0]:
+            # Every privilege check is true for a superuser, so the rest is noise.
+            return [AuditFailure("superuser", f"the {profile.name} DSN connects as a superuser")]
+        for flag, value in zip(flags, row):
             if value:
-                failures.append(f"{flag} is true for role {profile.name}")
+                fail("role_attribute", f"{flag} is true for role {profile.name}")
 
-        for dangerous in DANGEROUS_ROLES:
-            has = conn.execute(
-                "SELECT pg_has_role(current_user, %s, 'MEMBER')", (dangerous,)
-            ).fetchone()[0]
-            if has:
-                failures.append(f"role is a member of {dangerous}")
+        # Membership allows SET ROLE even for a NOINHERIT role, and then the
+        # grants of the other role do not show up in any check below.
+        for (rolname,) in conn.execute(
+            "SELECT rolname FROM pg_roles WHERE rolname <> current_user "
+            "AND pg_has_role(current_user, oid, 'MEMBER') ORDER BY rolname"
+        ).fetchall():
+            fail("role_membership", f"role is a member of {rolname}")
 
         readonly = conn.execute("SHOW default_transaction_read_only").fetchone()[0]
         if readonly != "on":
-            failures.append(f"default_transaction_read_only is '{readonly}', expected 'on'")
+            fail("read_only_default", f"default_transaction_read_only is '{readonly}', expected 'on'")
         timeout = conn.execute("SHOW statement_timeout").fetchone()[0]
         timeout_ms = _parse_timeout_ms(timeout)
         if timeout_ms is None or timeout_ms == 0:
-            failures.append(f"statement_timeout is not set (got '{timeout}')")
+            fail("statement_timeout", f"statement_timeout is not set (got '{timeout}')")
         elif timeout_ms > profile.statement_timeout_ms:
-            failures.append(
-                f"statement_timeout {timeout} exceeds profile limit "
-                f"{profile.statement_timeout_ms} ms"
-            )
+            fail("statement_timeout", f"statement_timeout {timeout} exceeds profile limit "
+                                      f"{profile.statement_timeout_ms} ms")
 
-        # No write privileges on any table, no CREATE on any schema.
-        write_rows = conn.execute(
-            "SELECT c.relname, p.privilege_type FROM pg_class c "
-            "JOIN pg_namespace n ON n.oid = c.relnamespace "
-            "CROSS JOIN LATERAL unnest(%s::text[]) AS p(privilege_type) "
-            "WHERE n.nspname = 'public' AND c.relkind IN ('r','p') "
+        # No write privileges on any table or view, no CREATE on any schema.
+        relations = ("FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                     "CROSS JOIN LATERAL unnest(%s::text[]) AS p(privilege_type) "
+                     "WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','f') ")
+        for relname, priv in conn.execute(
+            "SELECT c.relname, p.privilege_type " + relations +
             "AND has_table_privilege(current_user, c.oid, p.privilege_type)",
             (WRITE_PRIVILEGES,),
-        ).fetchall()
-        for relname, priv in write_rows:
-            failures.append(f"role has {priv} on table {relname}")
+        ).fetchall():
+            fail("extra_write_grant", f"role has {priv} on table {relname}")
+        for relname, priv in conn.execute(
+            "SELECT c.relname, p.privilege_type " + relations +
+            "AND has_any_column_privilege(current_user, c.oid, p.privilege_type) "
+            "AND NOT has_table_privilege(current_user, c.oid, p.privilege_type)",
+            (COLUMN_WRITE_PRIVILEGES,),
+        ).fetchall():
+            fail("column_write_grant", f"role has {priv} on some columns of {relname}")
 
         create_rows = conn.execute(
             "SELECT n.nspname FROM pg_namespace n "
@@ -87,59 +97,41 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[str]:
             "AND has_schema_privilege(current_user, n.oid, 'CREATE')"
         ).fetchall()
         for (nspname,) in create_rows:
-            failures.append(f"role has CREATE on schema {nspname}")
+            fail("schema_create", f"role has CREATE on schema {nspname}")
 
         # Effective SELECT privileges must match the manifest exactly.
-        tables = [
-            r[0]
-            for r in conn.execute(
-                "SELECT c.relname FROM pg_class c JOIN pg_namespace n "
-                "ON n.oid = c.relnamespace WHERE n.nspname = 'public' "
-                "AND c.relkind IN ('r','p') ORDER BY c.relname"
-            ).fetchall()
-        ]
-        manifest = profile.manifest
-        expected_full = set(manifest.full_select)
-        expected_columns = {t: set(cols) for t, cols in manifest.column_select.items()}
-
-        for table in tables:
-            full = conn.execute(
-                "SELECT has_table_privilege(current_user, %s, 'SELECT')", (table,)
-            ).fetchone()[0]
-            columns = [
-                r[0]
-                for r in conn.execute(
-                    "SELECT a.attname FROM pg_attribute a "
-                    "JOIN pg_class c ON c.oid = a.attrelid "
-                    "JOIN pg_namespace n ON n.oid = c.relnamespace "
-                    "WHERE n.nspname = 'public' AND c.relname = %s "
-                    "AND a.attnum > 0 AND NOT a.attisdropped "
-                    "AND has_column_privilege(current_user, c.oid, a.attname, 'SELECT') "
-                    "ORDER BY a.attnum",
-                    (table,),
-                ).fetchall()
-            ]
-            if full:
+        all_columns: dict[str, set[str]] = {}
+        readable: dict[str, set[str]] = {}
+        full_select: set[str] = set()
+        for table, column, can_read, can_read_table in conn.execute(
+            "SELECT c.relname, a.attname, "
+            "has_column_privilege(current_user, c.oid, a.attnum, 'SELECT'), "
+            "has_table_privilege(current_user, c.oid, 'SELECT') "
+            "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped "
+            "WHERE n.nspname = 'public' AND c.relkind IN ('r','p') ORDER BY c.relname, a.attnum"
+        ).fetchall():
+            all_columns.setdefault(table, set()).add(column)
+            readable.setdefault(table, set())
+            if can_read:
+                readable[table].add(column)
+            if can_read_table:
+                full_select.add(table)
+        expected_full = set(profile.manifest.full_select)
+        expected_columns = {t: set(c) for t, c in profile.manifest.column_select.items()}
+        for table in sorted((expected_full | set(expected_columns)) - set(all_columns)):
+            fail("select_drift", f"manifest declares SELECT on {table} but the table does not exist")
+        for table in sorted(all_columns):
+            if table in full_select:
                 if table not in expected_full:
-                    failures.append(f"unexpected full SELECT on table {table}")
-            else:
-                actual_cols = set(columns)
-                expected_cols = expected_columns.get(table, set())
-                if actual_cols != expected_cols:
-                    extra = sorted(actual_cols - expected_cols)
-                    missing = sorted(expected_cols - actual_cols)
-                    failures.append(
-                        f"column SELECT drift on {table}: extra={extra} missing={missing}"
-                    )
-        for table in expected_full - set(tables):
-            failures.append(f"manifest declares SELECT on {table} but the table does not exist")
-        for table in expected_columns:
-            if table not in tables:
-                failures.append(f"manifest declares column SELECT on {table} but it does not exist")
-            elif conn.execute(
-                "SELECT has_table_privilege(current_user, %s, 'SELECT')", (table,)
-            ).fetchone()[0]:
-                failures.append(f"manifest declares column-level SELECT on {table} but role has full SELECT")
+                    fail("select_drift", f"unexpected full SELECT on table {table}")
+            elif table in expected_full:
+                fail("select_drift", f"manifest declares full SELECT on {table} but role lacks it")
+            elif readable[table] != expected_columns.get(table, set()):
+                expected = expected_columns.get(table, set())
+                fail("select_drift", f"column SELECT drift on {table}: "
+                                     f"extra={sorted(readable[table] - expected)} "
+                                     f"missing={sorted(expected - readable[table])}")
 
         # No EXECUTE on any SECURITY DEFINER function or procedure the role
         # does not own. A definer function runs with its owner's privileges and
@@ -152,27 +144,15 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[str]:
             "AND has_function_privilege(current_user, p.oid, 'EXECUTE')"
         ).fetchall()
         for proname, owner in secdef_rows:
-            failures.append(
-                f"role can EXECUTE SECURITY DEFINER function {proname} owned by {owner}")
+            fail("secdef_execute",
+                 f"role can EXECUTE SECURITY DEFINER function {proname} owned by {owner}")
 
         # No SELECT on a view whose definition text reads a column the
         # manifest denies. Heuristic: a view is flagged if the role can
         # select it and its definition mentions both a restricted table
         # and one of its denied columns.
-        denied: dict[str, set[str]] = {}
-        all_columns = {
-            t: {r[0] for r in conn.execute(
-                "SELECT attname FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid "
-                "JOIN pg_namespace n ON n.oid = c.relnamespace "
-                "WHERE n.nspname = 'public' AND c.relname = %s AND a.attnum > 0 "
-                "AND NOT a.attisdropped", (t,)).fetchall()}
-            for t in tables
-        }
-        for table in tables:
-            granted = expected_columns.get(table)
-            if table in expected_full:
-                continue
-            denied[table] = set(all_columns[table]) - set(granted or ())
+        denied = {t: cols - expected_columns.get(t, set())
+                  for t, cols in all_columns.items() if t not in expected_full}
         view_rows = conn.execute(
             "SELECT c.relname, pg_get_viewdef(c.oid) FROM pg_class c "
             "JOIN pg_namespace n ON n.oid = c.relnamespace "
@@ -185,9 +165,9 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[str]:
                 if not cols:
                     continue
                 if table in text and any(col in text for col in cols):
-                    failures.append(
-                        f"role can SELECT view {viewname} whose definition reads denied "
-                        f"column(s) of {table}")
+                    fail("dangerous_view",
+                         f"role can SELECT view {viewname} whose definition reads denied "
+                         f"column(s) of {table}")
                     break
     return failures
 

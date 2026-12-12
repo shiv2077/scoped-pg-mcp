@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,11 @@ def run_server(lines: list[str], profile: str = "analyst", extra: list[str] | No
         if line.strip():
             messages.append(json.loads(line))
     return messages, proc.stderr, proc.returncode
+
+
+def failed_checks(stderr: str) -> list[str]:
+    """Check IDs from a refused start, without the message text."""
+    return sorted(set(re.findall(r"^privilege audit failed \[(\w+)\]", stderr, re.M)))
 
 
 def load_schema(revision: str) -> dict:

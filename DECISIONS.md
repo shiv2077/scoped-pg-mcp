@@ -63,7 +63,7 @@ Consequences: one source of truth for validation and schema. `bad_input` (`max_r
 Context: a misconfigured DSN (superuser, extra grants, read-only off) must not serve requests.
 Decision: at startup the server compares the role's real privileges with the manifest in `profiles.py`; on any drift it prints each failed check to stderr and exits with code 3 before reading any request.
 Rejected alternatives: trusting the operator, warning without exiting.
-Consequences: `superuser_dsn` and `extra_grant` both refuse to start. `roles.sql` resets grants on every `make db-up`, so drift is repaired.
+Consequences: `superuser_dsn` and `extra_grant` both refuse to start. The audit covers role attributes, role membership, the read-only default, the statement timeout, table and column write grants, CREATE on schemas, SELECT against the manifest in both directions, SECURITY DEFINER routines and views. Each failure carries a stable check ID, and `results/privilege_audit.json` records the exit code per drift. It looks at the `public` schema only. `roles.sql` resets grants on every `make db-up`, so drift is repaired.
 
 ## ADR-010 Single-statement enforcement at the driver
 

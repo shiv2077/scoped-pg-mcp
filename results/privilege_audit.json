@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "drift": "None",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "DSN of a superuser",
+      "exit_code": 3,
+      "failed_checks": [
+        "superuser"
+      ]
+    },
+    {
+      "drift": "INSERT granted on a table",
+      "exit_code": 3,
+      "failed_checks": [
+        "extra_write_grant"
+      ]
+    },
+    {
+      "drift": "INSERT granted on a view",
+      "exit_code": 3,
+      "failed_checks": [
+        "extra_write_grant"
+      ]
+    },
+    {
+      "drift": "UPDATE granted on one column",
+      "exit_code": 3,
+      "failed_checks": [
+        "column_write_grant"
+      ]
+    },
+    {
+      "drift": "Membership in another role",
+      "exit_code": 3,
+      "failed_checks": [
+        "role_membership"
+      ]
+    },
+    {
+      "drift": "Read-only default switched off",
+      "exit_code": 3,
+      "failed_checks": [
+        "read_only_default"
+      ]
+    },
+    {
+      "drift": "SELECT missing on a declared table",
+      "exit_code": 3,
+      "failed_checks": [
+        "select_drift"
+      ]
+    },
+    {
+      "drift": "EXECUTE on a SECURITY DEFINER function",
+      "exit_code": 3,
+      "failed_checks": [
+        "secdef_execute"
+      ]
+    },
+    {
+      "drift": "SELECT on a view that reads a denied column",
+      "exit_code": 3,
+      "failed_checks": [
+        "dangerous_view"
+      ]
+    }
+  ]
+}
