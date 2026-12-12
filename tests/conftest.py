@@ -48,21 +48,22 @@ def load_schema(revision: str) -> dict:
 
 
 def message_validator(revision: str):
-    """Return a callable validating one wire message against JSONRPCMessage."""
+    """Return a callable validating one wire message against JSONRPCMessage,
+    and its result against the named result type if one is given."""
     import jsonschema
 
     schema = load_schema(revision)
-    wrapper = {
-        "$schema": schema["$schema"],
-        "$ref": "#/$defs/JSONRPCMessage",
-        "$defs": schema["$defs"],
-    }
-    jsonschema.Draft202012Validator.check_schema(wrapper)
-    validator = jsonschema.Draft202012Validator(wrapper)
 
-    def validate(message: dict) -> None:
-        errors = list(validator.iter_errors(message))
-        assert not errors, f"schema violations: {[e.message for e in errors]}"
+    def check(definition: str, value: dict) -> None:
+        wrapper = {"$schema": schema["$schema"], "$ref": f"#/$defs/{definition}",
+                   "$defs": schema["$defs"]}
+        errors = list(jsonschema.Draft202012Validator(wrapper).iter_errors(value))
+        assert not errors, f"{definition} violations: {[e.message for e in errors]}"
+
+    def validate(message: dict, result_type: str | None = None) -> None:
+        check("JSONRPCMessage", message)
+        if result_type:
+            check(result_type, message["result"])
 
     return validate
 

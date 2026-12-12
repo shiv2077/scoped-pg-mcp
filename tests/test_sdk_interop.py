@@ -1,9 +1,8 @@
 """Interop with the official mcp Python SDK, used only in tests.
 
 The SDK is an independent client. We record which protocol revision it
-negotiates. The modern path is tested with the SDK default; the legacy
-path is tested by pinning the SDK's latest version to 2025-11-25 so it
-performs the initialize handshake against our legacy mode.
+negotiates. It opens with initialize by default, so both tests exercise the
+legacy mode, once with the SDK default and once pinned to 2025-11-25.
 """
 
 import asyncio
@@ -33,7 +32,7 @@ def _run(coro):
     return asyncio.run(coro)
 
 
-def test_sdk_modern_interop():
+def test_sdk_default_interop():
     from mcp import ClientSession, StdioServerParameters, stdio_client
 
     async def main():

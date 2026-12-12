@@ -31,8 +31,8 @@ def test_initialize_flow():
     msgs, _, code = run_server(lines)
     assert code == 0
     assert [m["id"] for m in msgs] == [1, 2, 3, 4]
-    for m in msgs:
-        validate(m)
+    for m, kind in zip(msgs, ["InitializeResult", "ListToolsResult", "CallToolResult", "EmptyResult"]):
+        validate(m, kind)
     init_result = msgs[0]["result"]
     assert init_result["protocolVersion"] == "2025-11-25"
     assert init_result["serverInfo"]["name"] == "scoped-pg-mcp"
@@ -73,6 +73,6 @@ def test_legacy_tool_validation_error_is_tool_error():
     lines = [INITIALIZE, INITIALIZED,
              req(2, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1", "max_rows": 0}})]
     msgs, _, _ = run_server(lines)
-    validate(msgs[-1])
+    validate(msgs[-1], "CallToolResult")
     assert "error" not in msgs[-1]
     assert msgs[-1]["result"]["isError"] is True

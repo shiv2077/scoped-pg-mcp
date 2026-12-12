@@ -17,7 +17,7 @@ def test_discover():
     msgs, err, code = run_server([modern_req(1, "server/discover")])
     assert code == 0
     assert len(msgs) == 1
-    validate(msgs[0])
+    validate(msgs[0], "DiscoverResult")
     result = msgs[0]["result"]
     assert result["resultType"] == "complete"
     assert result["supportedVersions"] == ["2026-07-28", "2025-11-25"]
@@ -26,7 +26,7 @@ def test_discover():
 
 def test_tools_list_schema_valid():
     msgs, _, _ = run_server([modern_req(1, "tools/list")])
-    validate(msgs[0])
+    validate(msgs[0], "ListToolsResult")
     names = {t["name"] for t in msgs[0]["result"]["tools"]}
     assert names == {"list_tables", "describe_table", "query", "explain"}
     assert "inputSchema" in msgs[0]["result"]["tools"][0]
@@ -35,7 +35,7 @@ def test_tools_list_schema_valid():
 def test_tools_call_with_meta():
     call = modern_req(2, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1 AS one"}})
     msgs, _, _ = run_server([call])
-    validate(msgs[0])
+    validate(msgs[0], "CallToolResult")
     result = msgs[0]["result"]
     assert result.get("isError", False) is not True
     payload = json.loads(result["content"][0]["text"])
@@ -84,7 +84,7 @@ def test_notification_gets_no_response():
 def test_validation_error_is_tool_error_not_protocol_error():
     call = modern_req(1, "tools/call", {"name": "query", "arguments": {"sql": "SELECT 1", "max_rows": 10000}})
     msgs, _, _ = run_server([call])
-    validate(msgs[0])
+    validate(msgs[0], "CallToolResult")
     assert "error" not in msgs[0]
     assert msgs[0]["result"]["isError"] is True
 
