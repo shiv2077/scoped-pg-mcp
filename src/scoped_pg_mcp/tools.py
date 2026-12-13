@@ -9,18 +9,21 @@ transaction on its own connection (ADR-013).
 from __future__ import annotations
 
 import hashlib
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable
 
 import psycopg
 from pydantic import BaseModel, Field, ValidationError
 
-from . import db, sqlguard
+from . import db, jsonrpc, sqlguard
 from .profiles import Profile
-from .protocol import UnknownTool
+from .protocol import MODERN_VERSION, UnknownTool, tool_result
 
 MAX_ROWS_LIMIT = 500
+BYTE_CAP = 256 * 1024  # one whole message on the wire
+ENVELOPE_BYTES = 1024  # room in it for the JSON-RPC envelope and the request id
 TABLE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -85,6 +88,46 @@ def _audit(ctx: ToolContext, result: ToolResult, tool: str, arguments: dict[str,
         "mechanism": result.mechanism,
         "sqlstate": result.sqlstate,
     })
+
+
+def _fit(result: ToolResult, modern: bool) -> ToolResult:
+    """Drop rows, tables or columns from the end until the message fits the
+    cap. A result without such a list, for example a plan, becomes an error."""
+    def fits(payload: dict[str, Any]) -> bool:
+        return len(jsonrpc.dumps(tool_result(payload, result.is_error, modern))) <= BYTE_CAP - ENVELOPE_BYTES
+
+    payload = result.payload
+    key = next((k for k in ("rows", "tables", "columns") if k in payload), None)
+    if key:
+        items, low, high, size = payload[key], 0, 0, 0
+        # The payload is sent twice, so items over half the cap cannot fit.
+        # Counting them first avoids serializing a huge result as a whole.
+        while high < len(items):
+            size += len(json.dumps(items[high], separators=(",", ":")))
+            if size > BYTE_CAP // 2:
+                break
+            high += 1
+
+        def cut(count: int) -> dict[str, Any]:
+            counted = {"row_count": count} if key == "rows" else {}
+            return {**payload, key: items[:count], "truncated": True, **counted}
+
+        if high == len(items) and fits(payload):
+            return result
+        while low < high:
+            middle = (low + high + 1) // 2
+            low, high = (middle, high) if fits(cut(middle)) else (low, middle - 1)
+        payload = cut(low)
+        if fits(payload):
+            return replace(result, payload=payload, truncated=True, row_count=payload.get("row_count", 0))
+    elif fits(payload):
+        return result
+    mechanism = result.mechanism if result.is_error else "over_size"
+    return replace(
+        result, is_error=True, stopped_by="byte_cap", mechanism=mechanism, row_count=0,
+        payload={"error": f"result exceeds {BYTE_CAP // 1024} KiB", "stopped_by": "byte_cap",
+                 "stage": result.stage, "mechanism": mechanism},
+    )
 
 
 def _guard(ctx: ToolContext, sql_text: str) -> ToolResult | None:
@@ -235,7 +278,7 @@ def tool_query(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     except psycopg.Error as exc:
         result = stage_error(exc, prepared)
         return result
-    payload = db.cap_rows({
+    payload = {
         "columns": outcome.columns,
         "rows": outcome.rows,
         "row_count": outcome.row_count,
@@ -244,7 +287,7 @@ def tool_query(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         "plan_cost": cost,
         "stage": "execute",
         "mechanism": "allowed",
-    })
+    }
     result = ToolResult(
         payload=payload,
         stage="execute", mechanism="allowed", row_count=payload["row_count"],
@@ -338,7 +381,7 @@ def call_tool(ctx: ToolContext, name: str, arguments: dict[str, Any], revision: 
                                mechanism="hidden_tool"), name, arguments, revision)
         raise UnknownTool(name)
     try:
-        result = _run_tool(ctx, tool, arguments)
+        result = _fit(_run_tool(ctx, tool, arguments), modern=revision == MODERN_VERSION)
     except Exception:
         _audit(ctx, ToolResult(payload={}, is_error=True, stopped_by="server", stage="execute",
                                mechanism="internal_error"), name, arguments, revision)

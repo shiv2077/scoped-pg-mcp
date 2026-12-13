@@ -13,9 +13,8 @@ import re
 import sys
 from pathlib import Path
 
-from scoped_pg_mcp.db import BYTE_CAP
 from scoped_pg_mcp.profiles import PROFILES
-from scoped_pg_mcp.tools import TOOL_DEFS
+from scoped_pg_mcp.tools import BYTE_CAP, TOOL_DEFS
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"

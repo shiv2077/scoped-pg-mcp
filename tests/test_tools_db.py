@@ -2,9 +2,10 @@
 cost gate, connection per call, hidden tools, and caps."""
 
 import json
+import subprocess
 
-
-from conftest import modern_req, requires_db, run_server
+from conftest import modern_req, requires_db, run_server, server_cmd
+from scoped_pg_mcp import tools
 
 pytestmark = requires_db
 
@@ -153,13 +154,39 @@ def test_byte_cap_drops_rows():
     sql = "SELECT repeat('x', 100000) FROM generate_series(1, 10)"
     _msg, payload = run_call(call_query(1, sql)[0])
     assert payload["truncated"] is True
-    assert payload["row_count"] == len(payload["rows"]) == 2
-    assert len(json.dumps(payload)) <= 256 * 1024
+    assert payload["row_count"] == len(payload["rows"]) == 1  # sent twice, so a second row does not fit
 
 
 def test_byte_cap_on_one_huge_cell():
     _msg, payload = run_call(call_query(1, "SELECT repeat('x', 3000000)")[0])
     assert payload["rows"] == [] and payload["truncated"] is True
+
+
+def test_no_message_exceeds_the_cap():
+    long_names = ", ".join(f"1 AS c{i}_{'y' * 50}" for i in range(1600))
+    lines = [
+        call_query(1, "SELECT repeat(chr(8364), 80) FROM generate_series(1, 500)", max_rows=500)[0],
+        call_query(2, "SELECT repeat('\"', 400) FROM generate_series(1, 500)", max_rows=500)[0],
+        call_query(3, f"SELECT {long_names}")[0],
+        call_query(4, "x" * 400_000)[0],
+        modern_req(5, "tools/call", {"name": "explain", "arguments": {
+            "sql": f"SELECT 1 FROM film WHERE title = '{'z' * 400_000}'"}}),
+    ]
+    cmd, env = server_cmd()
+    out = subprocess.run(cmd, input="\n".join(lines) + "\n", capture_output=True, text=True, timeout=60, env=env).stdout
+    sizes = [len(line) for line in out.splitlines()]
+    assert len(sizes) == 5 and max(sizes) <= tools.BYTE_CAP
+    assert sizes[0] > tools.BYTE_CAP - 5000  # the cap is used, not only respected
+    results = [json.loads(line)["result"]["structuredContent"] for line in out.splitlines()]
+    assert results[4] == {"error": "result exceeds 256 KiB", "stopped_by": "byte_cap",
+                          "stage": "execute", "mechanism": "over_size"}
+
+
+def test_byte_cap_covers_table_lists():
+    for key in ("tables", "columns"):
+        full = tools.ToolResult(payload={key: [{"name": "n" * 60}] * 10_000})
+        fitted = tools._fit(full, modern=False)
+        assert fitted.truncated and 0 < len(fitted.payload[key]) < 10_000
 
 
 def test_numeric_values_are_exact():

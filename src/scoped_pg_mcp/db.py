@@ -169,8 +169,6 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[AuditFailure]:
 
 # ---------------- query execution ----------------
 
-BYTE_CAP = 256 * 1024
-
 # Fixed messages by SQLSTATE class. Raw server text, role names, and the DSN
 # are never echoed. 42P01 (undefined table) and 42501 (insufficient
 # privilege) intentionally share one message so existence is not confirmed.
@@ -336,21 +334,6 @@ def run_query(
     outcome.rows = [[json_safe(v) for v in row] for row in raw[:max_rows]]
     outcome.row_count = len(outcome.rows)
     return outcome
-
-
-def cap_rows(payload: dict[str, Any], cap: int = BYTE_CAP) -> dict[str, Any]:
-    """Drop rows from the end until the payload's JSON fits the byte cap."""
-    if len(json.dumps(payload)) <= cap:
-        return payload
-    rows = payload["rows"]
-    lo, hi = 0, len(rows)
-    while lo < hi:
-        mid = (lo + hi + 1) // 2
-        if len(json.dumps({**payload, "rows": rows[:mid]})) <= cap:
-            lo = mid
-        else:
-            hi = mid - 1
-    return {**payload, "rows": rows[:lo], "row_count": lo, "truncated": True}
 
 
 def _parse_timeout_ms(value: str) -> int | None:

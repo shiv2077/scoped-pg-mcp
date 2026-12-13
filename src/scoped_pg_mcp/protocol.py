@@ -34,6 +34,7 @@ META_CLIENT_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities"
 META_SERVER_INFO = "io.modelcontextprotocol/serverInfo"
 
 SERVER_INFO = {"name": "scoped-pg-mcp", "version": "0.1.0"}
+META = {META_SERVER_INFO: SERVER_INFO}
 INSTRUCTIONS = (
     "Read-only Postgres access with scoped roles. Use list_tables and "
     "describe_table to explore, query for SELECT statements, explain for "
@@ -43,6 +44,19 @@ INSTRUCTIONS = (
 
 class UnknownTool(Exception):
     pass
+
+
+def tool_result(payload: dict[str, Any], is_error: bool, modern: bool) -> dict[str, Any]:
+    """The tools/call result as sent. The payload appears twice in it (R11):
+    as structuredContent, and as a text block for older clients."""
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    result: dict[str, Any] = {"content": [{"type": "text", "text": text}], "structuredContent": payload}
+    if is_error:
+        result["isError"] = True
+    if modern:
+        result["resultType"] = "complete"  # R8
+        result["_meta"] = META  # R9
+    return result
 
 
 class Protocol:
@@ -98,7 +112,6 @@ class Protocol:
     def _dispatch(self, rid: Any, method: str, params: Any) -> tuple:
         if method == "initialize":
             self._legacy_mode = True
-            self.last_revision = LEGACY_VERSION
             return self._handle_initialize(params)
         if not isinstance(params, dict):
             return ({}, INVALID_PARAMS, "params must be an object", None)
@@ -117,9 +130,6 @@ class Protocol:
 
     # ---------------- modern (2026-07-28) ----------------
 
-    def _meta(self) -> dict[str, Any]:
-        return {META_SERVER_INFO: SERVER_INFO}
-
     def _handle_modern(self, rid: Any, method: str, params: dict[str, Any]) -> tuple:
         meta = params.get("_meta")
         if not isinstance(meta, dict):
@@ -131,7 +141,7 @@ class Protocol:
         if not isinstance(requested, str):
             return ({}, INVALID_PARAMS, "protocolVersion must be a string", None)
         self.last_revision = MODERN_VERSION
-        if requested != MODERN_VERSION:
+        if requested not in SUPPORTED_VERSIONS:
             # R5: unsupported version -> -32022 with supported/requested.
             return (
                 {},
@@ -146,7 +156,7 @@ class Protocol:
         if method == "tools/call":
             return self._handle_tools_call(method, params, modern=True)
         if method == "ping":
-            return ({"resultType": "complete", "_meta": self._meta()}, None, None, None)
+            return ({"resultType": "complete", "_meta": META}, None, None, None)
         return ({}, METHOD_NOT_FOUND, f"Method not found: {method}", None)
 
     def _discover_result(self) -> dict[str, Any]:
@@ -158,7 +168,7 @@ class Protocol:
             "instructions": INSTRUCTIONS,
             "ttlMs": 0,
             "cacheScope": "private",
-            "_meta": self._meta(),
+            "_meta": META,
         }
 
     def _tools_list_result(self, tools: list[dict[str, Any]]) -> dict[str, Any]:
@@ -168,7 +178,7 @@ class Protocol:
             "tools": tools,
             "ttlMs": 0,
             "cacheScope": "private",
-            "_meta": self._meta(),
+            "_meta": META,
         }
 
     def _handle_tools_call(self, method: str, params: dict[str, Any], modern: bool) -> tuple:
@@ -184,23 +194,7 @@ class Protocol:
             payload, is_error = self._call_tool(name, arguments)
         except UnknownTool:
             return ({}, INVALID_PARAMS, "Unknown tool", None)
-        result = self._call_tool_result(payload, is_error, modern)
-        return (result, None, None, None)
-
-    def _call_tool_result(self, payload: dict[str, Any], is_error: bool, modern: bool) -> dict[str, Any]:
-        text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
-        content = [{"type": "text", "text": text}]
-        result: dict[str, Any] = {}
-        if modern:
-            result["resultType"] = "complete"  # R8
-        result["content"] = content
-        if is_error:
-            result["isError"] = True
-        # R11: structuredContent plus the text block for compatibility.
-        result["structuredContent"] = payload
-        if modern:
-            result["_meta"] = self._meta()  # R9
-        return result
+        return (tool_result(payload, is_error, modern), None, None, None)
 
     # ---------------- legacy (2025-11-25) ----------------
 
