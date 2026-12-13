@@ -19,7 +19,7 @@ def slugs(text: str) -> set[str]:
 
 
 def test_length():
-    assert 1500 <= len(README.split()) <= 2700
+    assert 1500 <= len(README.split()) <= 3200
 
 
 def test_section_order():
@@ -27,7 +27,8 @@ def test_section_order():
 
 
 def test_relative_links_resolve():
-    for name in ("README.md", "spec/SOURCES.md", "examples/clients/README.md", "docs/WHITEBOARD.md"):
+    for name in ("README.md", "spec/SOURCES.md", "examples/clients/README.md", "docs/WHITEBOARD.md",
+                 "docs/REVIEW.md"):
         source = ROOT / name
         for target in re.findall(r"\]\(([^)\s]+)\)", CODE.sub("", source.read_text())):
             if target.startswith("http"):

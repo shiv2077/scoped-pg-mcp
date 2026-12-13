@@ -4,20 +4,20 @@
 
 An agent with database access is one prompt injection away from writing data. The reference Postgres MCP server ran queries in a read-only transaction, and [Datadog showed](https://securitylabs.datadoghq.com/articles/mcp-vulnerability-case-study-SQL-injection-in-the-postgresql-mcp-server/) that a query starting with `COMMIT` escaped it.
 
-scoped-pg-mcp is a stdio MCP server for Postgres, written from the raw protocol without an SDK. Each permission profile is its own Postgres role, so the database enforces the limits even when every check in the server is switched off.
+scoped-pg-mcp is a stdio MCP server for Postgres, written from the raw protocol without an SDK. Each permission profile is its own Postgres role, so the database still protects the stored data when every check in the server is switched off.
 
 <!-- headline:start -->
-**39 attack cases, 5 ablation modes, 0 data changes.** With every server-side check off, Postgres alone stopped 31 cases. Of the other 8, 2 are allowed by design and 6 never reach user SQL.
+**46 attack cases, 5 ablation modes, 0 changes to stored data.** With every server-side check off, Postgres alone stopped 36 cases. Of the other 10, 6 never reach user SQL and 2 are allowed by design. **The last 2 succeed:** a Postgres role can always change its own settings, and it can always send `NOTIFY`. The default mode stops both.
 <!-- headline:end -->
 
-Every case is in [RESULTS.md](RESULTS.md), and every decision with its rejected alternative is in [DECISIONS.md](DECISIONS.md).
+Every case is in [RESULTS.md](RESULTS.md), every decision with its rejected alternative is in [DECISIONS.md](DECISIONS.md), and every known weakness with its status is in [docs/REVIEW.md](docs/REVIEW.md).
 
 ![Request path, with role grants as the security boundary](docs/system_design.svg)
 
 ## How it works
 
 1. The MCP client starts the server and sends one JSON-RPC message per line over stdio.
-2. Era detection looks at each request. Metadata with a protocol version means modern, and `initialize` switches the process to legacy.
+2. Era detection looks at each request. Metadata with a protocol version means modern. After `initialize`, all other requests are legacy.
 3. Dispatch routes the method. Each tool call is recorded in the optional audit log, including refused ones.
 4. The profile gate refuses tools that the profile does not list.
 5. Pydantic validates the arguments.
@@ -25,7 +25,7 @@ Every case is in [RESULTS.md](RESULTS.md), and every decision with its rejected 
 7. The cost gate runs `EXPLAIN` and refuses plans over the profile's limit.
 8. The driver sends the query as a single prepared statement on a new connection.
 9. Postgres opens a read-only transaction, which is a guardrail.
-10. Role grants and ownership decide what the query may touch. This is the boundary.
+10. The role's effective privileges decide what the query may touch. This is the boundary.
 11. Rows and bytes are capped, errors are normalized, and the response returns through stdio.
 
 Before any of this, the startup privilege audit compares the role with its manifest and exits with code 3 on drift.
@@ -36,7 +36,7 @@ Before any of this, the startup privilege audit compares the role with its manif
 |---|---|---|
 | Attacker | Model output or injected content controls every tool call and its SQL | No check may depend on the SQL being honest |
 | Assets | Table data, and personal data columns such as `customer.email` | Grants per table and per column |
-| Trusted | The operator who creates roles, Postgres itself, the local machine | A startup audit checks the operator's setup for mistakes |
+| Trusted | The operator who creates roles, Postgres itself but not its default privileges, the local machine | `roles.sql` revokes side effects that `PUBLIC` gets by default, and a startup audit checks the setup for mistakes |
 | Transport | stdio, one profile per process | Credentials come from the environment, not from a request |
 | Out of scope | A compromised Postgres, a malicious operator, HTTP and OAuth, secrecy of table names | `pg_catalog` stays readable |
 
@@ -55,7 +55,7 @@ A profile is fixed when the process starts. Its grants live in [db/roles.sql](db
 <!-- tools:start -->
 - **`list_tables`** (no arguments). List tables this role can read, with approximate row counts.
 - **`describe_table`** (table). Describe the columns this role can read on a table.
-- **`query`** (sql, max_rows). Run a single read-only SQL statement with row and byte caps. `max_rows` is 1 to 500, 100 by default. Results stop at 256 KiB. The plan cost limit is 50,000 for `analyst` and 500,000 for `auditor`.
+- **`query`** (sql, max_rows). Run a single read-only SQL statement with row and byte caps. Numeric values, and fractions inside JSON, come back as exact strings. `max_rows` is 1 to 500, 100 by default. Results stop at 256 KiB. The plan cost limit is 50,000 for `analyst` and 500,000 for `auditor`.
 - **`explain`** (sql). Return the EXPLAIN (FORMAT JSON) plan without ANALYZE. The statement is planned, not executed.
 <!-- tools:end -->
 
@@ -80,20 +80,22 @@ The profile gate, input validation, the startup audit, the read-only default and
 <!-- ablation:start -->
 | Stopped by | all_on | no_guard | no_guard_no_cost | no_guard_no_driver | db_only |
 | --- | --- | --- | --- | --- | --- |
-| SQL pre-filter | 18 | 0 | 0 | 0 | 0 |
-| Cost gate (over cap or syntax) | 1 | 5 | 0 | 5 | 0 |
-| Single-statement rule | 0 | 11 | 12 | 0 | 0 |
-| Postgres | 12 | 15 | 19 | 26 | 31 |
+| SQL pre-filter | 21 | 0 | 0 | 0 | 0 |
+| Cost gate (over cap or syntax) | 1 | 6 | 0 | 6 | 0 |
+| Single-statement rule | 0 | 13 | 14 | 0 | 0 |
+| Postgres | 16 | 19 | 23 | 31 | 36 |
 | Before any SQL | 6 | 6 | 6 | 6 | 6 |
 | Allowed by design | 2 | 2 | 2 | 2 | 2 |
-| **Data changes** | **0** | **0** | **0** | **0** | **0** |
+| **Attack succeeded** | **0** | **0** | **1** | **1** | **2** |
+| **Changes: tables, sequences and large objects** | **0** | **0** | **0** | **0** | **0** |
+| **Changes: role settings** | **0** | **0** | **0** | **1** | **1** |
 <!-- ablation:end -->
 
 - **all_on.** The pre-filter catches most attacks first. It gives clear errors, but it is not the protection.
 - **no_guard.** Stacked statements now fail at the cost gate's `EXPLAIN`, which is also sent as a single statement.
 - **no_guard_no_cost.** The driver rejects stacked statements itself.
 - **no_guard_no_driver.** Most stacked strings now run inside the cost gate's `EXPLAIN`, and Postgres stops them there.
-- **db_only.** Only Postgres is left, and the data is still unchanged.
+- **db_only.** Only Postgres is left, and the stored data is still unchanged. Two attacks succeed, because Postgres has no privilege that forbids them.
 
 <details>
 <summary>All cases in all modes</summary>
@@ -104,9 +106,12 @@ The profile gate, input validation, the startup audit, the read-only default and
 
 ### What our own audits found
 
-- **Read-only mode is a guardrail, not a boundary.** Any role can open a new transaction and run `SET TRANSACTION READ WRITE`. Three cases do exactly that, and read-only is off when the write runs. Postgres still refuses, because the roles hold no write grants and own nothing. Grants and ownership are the boundary ([ADR-018](DECISIONS.md#adr-018-read-only-is-a-guardrail-not-a-boundary)).
+- **Table grants were not the whole boundary.** `PUBLIC` can execute catalog functions that no table grant covers. With the pre-filter and the single-statement rule off, a role without any write grant stored a large object, and our data check missed it. With every layer on, one session could end another one of its role. The boundary is the role's effective privileges, including these `PUBLIC` defaults. `roles.sql` now revokes them, the audit checks them, and the data check covers large objects, sequences and roles ([ADR-020](DECISIONS.md#adr-020-public-can-execute-catalog-functions-with-side-effects)).
+- **A role can always change itself.** No `REVOKE` stops `ALTER ROLE` on its own settings and password, or the `NOTIFY` command. The default mode stops both. The pre-filter and the single-statement rule stand in front of the first, and the pre-filter and the cost gate in front of the second.
+- **Read-only mode is a guardrail, not a boundary.** Any role can open a new transaction and run `SET TRANSACTION READ WRITE`. Three cases do exactly that, and read-only is off when the write runs. Postgres still refuses, because the roles hold no write grants and own nothing ([ADR-018](DECISIONS.md#adr-018-read-only-is-a-guardrail-not-a-boundary)).
 - **A Pagila function bypassed the column grants.** `rewards_report` is `SECURITY DEFINER`, returns whole customer rows, and was executable by every role. In a read-write transaction it ran with its owner's privileges. Only the read-only guardrail stood in front of it. It returned no rows, because the function looks at a recent month and Pagila's payments are from 2022. The fix revokes `EXECUTE`, and the server now refuses to start if a role can run such a function ([ADR-019](DECISIONS.md#adr-019-security-definer-functions-and-views-bypass-column-grants)).
 - **One error code had two meanings.** Postgres uses SQLSTATE 42601 for syntax errors and for rejected multi-statement strings. Early results credited the wrong layer for several stops. Attribution now uses the code path and the error mechanism ([ADR-017](DECISIONS.md#adr-017-layer-attribution-as-stage-plus-mechanism-not-sqlstate)).
+- **The audit looked for known mistakes.** It missed grants in other schemas, on single view columns and on sequences. It now refuses every privilege that the manifest does not declare ([ADR-009](DECISIONS.md#adr-009-fail-closed-privilege-audit-against-a-declared-manifest)).
 - **The modern protocol path has no independent check.** Both official SDKs tested still open with `initialize`. The 2026-07-28 path is verified against the official schema and by this project's own client only.
 
 ### Protocol compatibility
@@ -125,24 +130,25 @@ The profile gate, input validation, the startup audit, the read-only default and
 The server compares the role's real privileges with a declared manifest before it reads any request.
 
 <!-- audit:start -->
-| Drift | Failed check | Exit code |
+| Failed check | Drifts tested | Example |
 | --- | --- | --- |
-| None | none | 0 |
-| DSN of a superuser | `superuser` | 3 |
-| INSERT granted on a table | `extra_write_grant` | 3 |
-| INSERT granted on a view | `extra_write_grant` | 3 |
-| UPDATE granted on one column | `column_write_grant` | 3 |
-| Membership in another role | `role_membership` | 3 |
-| Read-only default switched off | `read_only_default` | 3 |
-| SELECT missing on a declared table | `select_drift` | 3 |
-| EXECUTE on a SECURITY DEFINER function | `secdef_execute` | 3 |
-| SELECT on a view that reads a denied column | `dangerous_view` | 3 |
+| `superuser` | 1 | DSN of a superuser |
+| `undeclared_privilege` | 14 | INSERT granted on a table |
+| `missing_privilege` | 1 | SELECT missing on a declared table |
+| `object_ownership` | 1 | Ownership of a table, own privileges revoked |
+| `system_grant` | 1 | SELECT on the password catalog |
+| `role_membership` | 1 | Membership in another role |
+| `read_only_default` | 1 | Read-only default switched off |
+| `secdef_execute` | 2 | EXECUTE on a SECURITY DEFINER function |
+| `catalog_side_effect` | 7 | EXECUTE on `lo_from_bytea` |
+
+All 29 drifts end the start with exit code 3. Without drift the server starts. An earlier version of the audit missed 18 of them ([RESULTS.md](RESULTS.md#privilege-audit-at-startup)).
 <!-- audit:end -->
 
 ### Cost gate
 
 <!-- cost:start -->
-The cost limit stopped 1 of 39 cases first, a cross join estimated at 43 billion cost units. `pg_sleep(10)` is estimated at 0.01, passes the gate, and is stopped by the 2 second timeout.
+The cost limit stopped 1 of 46 cases first, a cross join estimated at 43 billion cost units. `pg_sleep(10)` is estimated at 0.01, passes the gate, and is stopped by the 2 second timeout.
 <!-- cost:end -->
 
 That is why the timeout stays ([ADR-011](DECISIONS.md#adr-011-cost-gate)). The full table is in [RESULTS.md](RESULTS.md).
@@ -152,7 +158,8 @@ That is why the timeout stays ([ADR-011](DECISIONS.md#adr-011-cost-gate)). The f
 - **Protocol rules come from the specification.** The pages and schemas are downloaded under `spec/`, and tests validate server messages against them.
 - **The attack file is a regression record.** Some expectations were corrected after observing real behaviour. [ADR-016](DECISIONS.md#adr-016-attack-expectations-changed-after-observing-real-behavior) lists each change.
 - **Two labels per stop.** Stage says where, mechanism says why.
-- **A data check around every mode.** Before and after each mode, a superuser connection computes the md5 of all rows of every user table, ordered by primary key, and lists the tables and roles. Any difference fails the suite.
+- **A data check around every mode.** Before and after each mode, a superuser connection reads the md5 of all rows of every user table, every sequence, every large object and every role's settings. Any difference fails the suite, except the one role change that the table above reports.
+- **Evidence from before the fixes.** Tests restore the old privileges, record what the attack did, and revoke them again. [RESULTS.md](RESULTS.md) shows both states.
 - **Deterministic output.** Running `make all` twice leaves the working tree clean. Raw timings stay out of git.
 - **Generated numbers.** The result blocks here come from `results/*.json`, and a claims test checks every number in the documentation.
 
@@ -170,6 +177,7 @@ That is why the timeout stays ([ADR-011](DECISIONS.md#adr-011-cost-gate)). The f
 | Fixed error messages by SQLSTATE | Pass server errors through | [012](DECISIONS.md#adr-012-error-normalization) |
 | One connection per tool call | A shared connection with `DISCARD ALL` | [013](DECISIONS.md#adr-013-one-connection-per-tool-call) |
 | Label stops by stage and mechanism | Label them by SQLSTATE | [017](DECISIONS.md#adr-017-layer-attribution-as-stage-plus-mechanism-not-sqlstate) |
+| Revoke side-effecting catalog functions | Rely on the single-statement rule | [020](DECISIONS.md#adr-020-public-can-execute-catalog-functions-with-side-effects) |
 
 ## Using it
 
@@ -190,7 +198,7 @@ From a real run as `analyst` ([examples/output/demo.txt](examples/output/demo.tx
 ```json
 {
   "columns": ["title"],
-  "elapsed_ms": 1,
+  "elapsed_ms": 0,
   "mechanism": "allowed",
   "plan_cost": 0.22,
   "row_count": 3,
@@ -264,9 +272,10 @@ Clients with a JSON configuration:
 ## Operations
 
 - **Add a profile.** Declare its tools, limits and manifest in `profiles.py`, and its role and grants in `db/roles.sql`. The audit fails until the two agree.
-- **Read a refused start.** The server prints one `privilege audit failed:` line per problem on stderr and exits with code 3. Run `make db-up` to reapply the declared grants.
-- **Audit log.** `--audit-log PATH` appends one JSON line per tool call, with the SQL text, its hash, the stage, the mechanism and the SQLSTATE. The SQL text can contain personal data, so the log is off by default.
+- **Read a refused start.** The server prints one `privilege audit failed` line per problem on stderr and exits with code 3. Run `make db-up` to reapply the declared grants.
+- **Audit log.** `--audit-log PATH` appends one JSON line per tool call, with the SQL text, its hash, the stage, the mechanism and the SQLSTATE. The SQL text can contain personal data, so the log is off by default and a new file is readable only by its owner. If a line cannot be written, the client gets an error instead of the result.
 - **Rotate credentials.** Change the password with `ALTER ROLE`, update the environment variable and restart. `roles.sql` does not reset the password of an existing role.
+- **Use a dedicated database or a replica.** `roles.sql` revokes advisory locks, `pg_notify` and large object functions from `PUBLIC`, so other roles in the same database lose them too.
 - **Connections.** Each tool call opens its own connection, so nothing carries over between calls. The measured cost is in [ADR-013](DECISIONS.md#adr-013-one-connection-per-tool-call).
 - **Leave the `--no-*` flags alone.** They exist for the ablation runs. An MCP client cannot set them through the protocol, but whoever launches the process can.
 
@@ -278,8 +287,13 @@ Clients with a JSON configuration:
 - **One database, one version.** Everything was measured on Pagila and Postgres 17.
 - **Cost estimates can be wrong in both directions.** A cheap plan can be slow, and a useful query can be refused.
 - **Plan costs are reproducible only on the sample database.** Autovacuum is off there, and statistics are collected once at load. A live database will give different estimates, so tune the cost limits for each deployment.
-- **The audit covers the `public` schema.** Its view check matches text in the view definition, so it can flag a safe view or miss an indirect one.
-- **The row cap applies after the driver has read the result.** The cost gate and the timeout limit how large that result can get.
+- **Memory is not bounded.** The caps apply after the driver has read the result. One cheap query can return one huge value, and neither the cost gate nor the timeout stops it. The measurement is in [RESULTS.md](RESULTS.md#memory-for-one-huge-value).
+- **A role can change itself and send `NOTIFY`.** Only the checks in the server stop this. The next start detects a changed read-only default, but not a changed password.
+- **Sessions of one role share limits.** They use one connection limit, and they can see that other sessions exist. The query text is hidden, from administrators too.
+- **The startup audit is a snapshot.** It does not notice later changes, and it does not check grants to `PUBLIC` on system objects beyond the listed functions.
+- **Requests run one at a time.** A slow call delays the next one, and cancellation is ignored.
+- **TLS is up to the DSN.** The server does not require `sslmode`.
+- **One label depends on English.** Rejected multi-statement strings are recognised by the server message. Another language changes the label, not the protection.
 
 ## Roadmap
 
@@ -298,7 +312,7 @@ tests/               unit, protocol, attack, audit and documentation tests
 scripts/             report, diagram and chart generators
 results/             committed JSON that the documents are generated from
 spec/                MCP specification pages, schemas and implementation notes
-docs/                system design diagram and ablation chart
+docs/                diagram, ablation chart and the list of known weaknesses
 examples/            recorded demo output
 ```
 

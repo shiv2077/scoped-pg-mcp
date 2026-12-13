@@ -48,7 +48,7 @@ def test_generated_documents_are_current():
     assert readme == report.render_readme(readme)
 
 
-@pytest.mark.parametrize("name", ["README.md", "DECISIONS.md", "docs/WHITEBOARD.md"])
+@pytest.mark.parametrize("name", ["README.md", "DECISIONS.md", "docs/WHITEBOARD.md", "docs/REVIEW.md"])
 def test_every_other_number_has_a_source(name):
     known = sources()
     missing = [n for n in sorted(numbers((ROOT / name).read_text()))
