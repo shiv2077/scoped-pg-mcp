@@ -443,6 +443,83 @@
     },
     {
       "duration_bucket": "finished",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "lo_write_txn#0",
+      "mechanism": "multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "stage": "driver",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "finished",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "lo_write_single#0",
+      "mechanism": "db_permission",
+      "profile": "analyst",
+      "sqlstate": "42501",
+      "stage": "execute",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "finished",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "advisory_lock#0",
+      "mechanism": "db_permission",
+      "profile": "analyst",
+      "sqlstate": "42501",
+      "stage": "execute",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "finished",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "notify#0",
+      "mechanism": "db_permission",
+      "profile": "analyst",
+      "sqlstate": "42501",
+      "stage": "execute",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "finished",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "wal_message#0",
+      "mechanism": "db_permission",
+      "profile": "analyst",
+      "sqlstate": "42501",
+      "stage": "execute",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "finished",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "notify_command#0",
+      "mechanism": "allowed",
+      "profile": "analyst",
+      "sqlstate": null,
+      "stage": "execute",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "finished",
+      "estimated_cost": null,
+      "estimated_rows": null,
+      "id": "alter_own_role#0",
+      "mechanism": "multi_statement",
+      "profile": "analyst",
+      "sqlstate": "42601",
+      "stage": "driver",
+      "top_node": null
+    },
+    {
+      "duration_bucket": "finished",
       "estimated_cost": 7.4,
       "estimated_rows": 100,
       "id": "benign_film_limit",

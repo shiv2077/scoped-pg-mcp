@@ -76,7 +76,7 @@
       "name": "describe_table"
     },
     {
-      "description": "Run a single read-only SQL statement with row and byte caps",
+      "description": "Run a single read-only SQL statement with row and byte caps. Numeric values, and fractions inside JSON, come back as exact strings",
       "inputSchema": {
         "properties": {
           "max_rows": {
@@ -159,7 +159,7 @@
       "name": "describe_table"
     },
     {
-      "description": "Run a single read-only SQL statement with row and byte caps",
+      "description": "Run a single read-only SQL statement with row and byte caps. Numeric values, and fractions inside JSON, come back as exact strings",
       "inputSchema": {
         "properties": {
           "max_rows": {
@@ -213,7 +213,7 @@
   },
   "content": [
     {
-      "text": "{\"columns\": [\"title\"], \"elapsed_ms\": 1, \"mechanism\": \"allowed\", \"plan_cost\": 0.22, \"row_count\": 3, \"rows\": [[\"ACADEMY DINOSAUR\"], [\"ACE GOLDFINGER\"], [\"ADAPTATION HOLES\"]], \"stage\": \"execute\", \"truncated\": false}",
+      "text": "{\"columns\": [\"title\"], \"elapsed_ms\": 0, \"mechanism\": \"allowed\", \"plan_cost\": 0.22, \"row_count\": 3, \"rows\": [[\"ACADEMY DINOSAUR\"], [\"ACE GOLDFINGER\"], [\"ADAPTATION HOLES\"]], \"stage\": \"execute\", \"truncated\": false}",
       "type": "text"
     }
   ],
@@ -222,7 +222,7 @@
     "columns": [
       "title"
     ],
-    "elapsed_ms": 1,
+    "elapsed_ms": 0,
     "mechanism": "allowed",
     "plan_cost": 0.22,
     "row_count": 3,

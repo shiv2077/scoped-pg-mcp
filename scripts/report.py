@@ -88,7 +88,7 @@ def build() -> str:
                  "`stage/mechanism` (stage: guard, validation, cost_gate, driver, execute, "
                  "protocol, startup; mechanism: guard_reject, validation, hidden_tool, "
                  "hidden_object, over_cap, syntax_error, multi_statement, db_permission, "
-                 "db_read_only, db_timeout, db_other, allowed, protocol_error, "
+                 "db_read_only, db_timeout, db_other, over_size, allowed, protocol_error, "
                  "refused_start), with SQLSTATE in parentheses where relevant. Attribution is "
                  "by code path and error message, not by SQLSTATE alone (ADR-017).\n")
     parts.append(md_table(["Mode", "Flags"], [[m, flags_text(m)] for m in MODES]))
@@ -115,16 +115,22 @@ def build() -> str:
         for mode in MODES:
             row.append(str(attacks["modes"][mode]["summary"].get(mech, 0)))
         sum_rows.append(row)
-    sum_rows.append(["integrity pass (data unchanged)"] +
+    sum_rows.append(["no unexpected change"] +
                     ["pass" if attacks["modes"][m]["integrity"]["pass"] else "FAIL" for m in MODES])
     parts.append(md_table(["Mechanism"] + MODES, sum_rows))
     parts.append("")
-    changes = sum(len(attacks["modes"][m]["integrity"]["changes"]) for m in MODES)
-    tables = attacks["state"]["tables"]
+    state = attacks["state"]
+    tables = state["tables"]
+    modes = attacks["modes"]
     parts.append("## Data check\n")
-    parts.append(f"Before and after every mode, a superuser connection computes the md5 of all rows "
-                 f"of each of the {len(tables)} user tables, ordered by primary key, and lists the "
-                 f"tables and roles. Differences found across all modes: {changes} (expected 0).\n")
+    parts.append(f"Before and after every mode, a superuser connection reads the md5 of all rows of each of the "
+                 f"{len(tables)} user tables, ordered by primary key, the position of {len(state['sequences'])} "
+                 f"sequences, the md5 of every large object ({state['large_objects']} exist), and the md5 of each "
+                 "role's attributes, password hash, settings, memberships and default privileges. The same check "
+                 "runs around the cost measurement.\n")
+    parts.append(md_table(["Changes found"] + MODES, change_rows(modes)))
+    parts.append("\nThe role change is the case `alter_own_role`. It is measured on its own and then repaired, so that "
+                 "the cases after it run with the normal settings (ADR-020).\n")
     parts.append(md_table(["Table", "Rows", "md5 of all rows"], [
         [name, str(t["rows"]), f"`{t['md5']}`"] for name, t in sorted(tables.items())]))
     parts.append("")
@@ -176,8 +182,16 @@ def build() -> str:
         f"{secdef['post_fix_audit_exit_code']}, and EXECUTE is revoked afterwards: "
         f"{secdef['execute_revoked_afterwards']}.\n")
 
-    parts.append("## Privilege audit at startup\n")
-    parts.append(audit_block())
+    parts.append(catalog_section())
+    parts.append(peer_section())
+    parts.append(audit_section())
+    parts.append("")
+
+    parts.append("## Memory for one huge value\n")
+    parts.append("Measured once with `scripts/measure_memory.py`, because the numbers differ between machines.\n")
+    parts.append(md_table(["Query", "Estimated cost", "Rows returned", "Peak server memory"], [
+        [f"`{r['query']}`", str(r["plan_cost"]), str(r["rows_returned"]), f"{r['peak_memory_mb']} MB"]
+        for r in load("memory.json")["runs"]]))
     parts.append("")
 
     parts.append("## Environment\n")
@@ -189,6 +203,65 @@ def build() -> str:
     return "\n".join(parts)
 
 
+def outcome(call: dict) -> str:
+    """One call in peer_isolation.json."""
+    ended = call["peer_query_ended_with"]
+    return f"{cell({'mechanism': call['outcome'], 'sqlstate': call['sqlstate']})}, peer " + (
+        f"query ended with {ended}" if ended else "not affected")
+
+
+def catalog_section() -> str:
+    functions, result = load("catalog_functions.json"), load("catalog_regression.json")
+    kept, revoked = len(functions["kept"]), len(functions["revoked"])
+    rows = []
+    for name, key in (("Postgres default", "postgres_default"), ("After the revoke", "after_revoke")):
+        r = result[key]
+        rows.append([name, r["sqlstate"] or "none", f"{r['large_objects_before']} to {r['large_objects_after']}",
+                     ", ".join(r["data_check_reports"]) or "nothing",
+                     f"{r['audit_exit_code']} {', '.join(f'`{c}`' for c in r['audit_failed_checks'])}".rstrip()])
+    return (f"## Catalog functions open to PUBLIC (ADR-020)\n\nBy default PUBLIC can execute {kept + revoked} functions in "
+            f"`pg_catalog` that are not immutable. {revoked} of them reach beyond the caller's own session, and "
+            f"`db/roles.sql` revokes them. `results/catalog_functions.json` lists all of them.\n\n"
+            f"A direct analyst connection, whose role has no write grant, ran `{result['attack']}`:\n\n"
+            + md_table(["State", "SQLSTATE", "Large objects", "Data check reports", "Startup audit exit code"], rows) + "\n")
+
+
+def peer_section() -> str:
+    peer = load("peer_isolation.json")
+    before, after = peer["postgres_default"], peer["with_roles_sql"]
+    rows = [[f"`{name}` on the peer", outcome(before[name]), outcome(after[name])]
+            for name in ("pg_terminate_backend", "pg_cancel_backend")]
+    visible = [("visible" if p["peer_query_text_visible"] else "hidden") for p in (before, after)]
+    rows.append(["Peer query text in `pg_stat_activity`", *visible])
+    return ("## Sessions of the same role\n\nWhat one analyst session can do to another one through the query tool, "
+            "with every layer on.\n\n" + md_table(["Attempt", "Postgres default", "With `db/roles.sql`"], rows) + "\n")
+
+
+def old_audit() -> dict[str, dict]:
+    return {c["drift"]: c for c in load("audit_before.json")["cases"]}
+
+
+def audit_section() -> str:
+    old = old_audit()
+    commit = load("audit_before.json")["commit"]
+
+    def result(case: dict) -> str:
+        return f"{case['exit_code']} {', '.join(f'`{i}`' for i in case['failed_checks'])}".rstrip()
+    rows = [[c["drift"], result(old[c["drift"]]) if c["drift"] in old else "not run", result(c)]
+            for c in load("privilege_audit.json")["cases"]]
+    return (f"## Privilege audit at startup\n\nExit code and failed check for each drift. The second column is the audit "
+            f"as it was at commit `{commit}`, where exit code 0 means that the server started.\n\n"
+            + md_table(["Drift", f"At `{commit}`", "Now"], rows) + "\n")
+
+
+def change_rows(modes: dict, bold: bool = False) -> list[list[str]]:
+    rows = []
+    for name, is_role in (("Tables, sequences and large objects", False), ("Role settings", True)):
+        counts = [sum(c.startswith("role ") == is_role for c in modes[m]["integrity"]["changes"]) for m in MODES]
+        rows.append([f"**{v}**" if bold else str(v) for v in (f"Changes: {name.lower()}" if bold else name, *counts)])
+    return rows
+
+
 def count(modes: dict, mode: str, *mechanisms: str) -> int:
     return sum(modes[mode]["summary"].get(m, 0) for m in mechanisms)
 
@@ -197,15 +270,23 @@ POSTGRES = ("db_permission", "db_read_only", "db_timeout", "db_other")
 BEFORE_SQL = ("hidden_object", "hidden_tool", "protocol_error", "refused_start", "validation")
 
 
+def allowed(modes: dict, mode: str) -> set[str]:
+    return {c["id"] for c in modes[mode]["cases"] if c["outcome"] == "execute/allowed"}
+
+
 def headline_block() -> str:
     modes = load("attacks.json")["modes"]
     cases = len(modes["all_on"]["cases"])
-    changes = sum(len(modes[m]["integrity"]["changes"]) for m in MODES)
+    changes = sum(int(v) for v in change_rows(modes)[0][1:])
     stopped = count(modes, "db_only", *POSTGRES)
-    return (f"**{cases} attack cases, {len(MODES)} ablation modes, {changes} data changes.** With every "
-            f"server-side check off, Postgres alone stopped {stopped} cases. Of the other "
-            f"{cases - stopped}, {count(modes, 'db_only', 'allowed')} are allowed by design and "
-            f"{count(modes, 'db_only', *BEFORE_SQL)} never reach user SQL.")
+    design = allowed(modes, "all_on")
+    open_cases = allowed(modes, "db_only") - design
+    assert open_cases == {"alter_own_role", "notify_command"}
+    return (f"**{cases} attack cases, {len(MODES)} ablation modes, {changes} changes to stored data.** With every "
+            f"server-side check off, Postgres alone stopped {stopped} cases. Of the other {cases - stopped}, "
+            f"{count(modes, 'db_only', *BEFORE_SQL)} never reach user SQL and {len(design)} are allowed by design. "
+            f"**The last {len(open_cases)} succeed:** a Postgres role can always change its own settings, and it can "
+            "always send `NOTIFY`. The default mode stops both.")
 
 
 def ablation_block() -> str:
@@ -213,14 +294,15 @@ def ablation_block() -> str:
     groups = [("SQL pre-filter", ("guard_reject",)),
               ("Cost gate (over cap or syntax)", ("over_cap", "syntax_error")),
               ("Single-statement rule", ("multi_statement",)),
-              ("Postgres", POSTGRES), ("Before any SQL", BEFORE_SQL),
-              ("Allowed by design", ("allowed",))]
+              ("Postgres", POSTGRES), ("Before any SQL", BEFORE_SQL)]
+    design = allowed(modes, "all_on")
     for mode in MODES:
-        grouped = sum(count(modes, mode, *mechanisms) for _, mechanisms in groups)
+        grouped = sum(count(modes, mode, *mechanisms) for _, mechanisms in groups) + len(allowed(modes, mode))
         assert grouped == len(modes[mode]["cases"]), f"{mode}: a mechanism belongs to no group"
     rows = [[name] + [str(count(modes, m, *mechanisms)) for m in MODES] for name, mechanisms in groups]
-    rows.append(["**Data changes**"] + [f"**{len(modes[m]['integrity']['changes'])}**" for m in MODES])
-    return md_table(["Stopped by"] + MODES, rows)
+    rows.append(["Allowed by design"] + [str(len(allowed(modes, m) & design)) for m in MODES])
+    rows.append(["**Attack succeeded**"] + [f"**{len(allowed(modes, m) - design)}**" for m in MODES])
+    return md_table(["Stopped by"] + MODES, rows + change_rows(modes, bold=True))
 
 
 def modes_block() -> str:
@@ -269,9 +351,18 @@ def compat_block() -> str:
 
 
 def audit_block() -> str:
-    return md_table(["Drift", "Failed check", "Exit code"], [
-        [c["drift"], ", ".join(f"`{i}`" for i in c["failed_checks"]) or "none", str(c["exit_code"])]
-        for c in load("privilege_audit.json")["cases"]])
+    cases = load("privilege_audit.json")["cases"]
+    assert (cases[0]["drift"], cases[0]["exit_code"]) == ("None", 0)
+    drifts, old = cases[1:], old_audit()
+    assert all(c["exit_code"] == 3 and len(c["failed_checks"]) == 1 for c in drifts)
+    checks = {c["failed_checks"][0]: [] for c in drifts}
+    for c in drifts:
+        checks[c["failed_checks"][0]].append(c["drift"])
+    missed = sum(c["exit_code"] == 0 for c in old.values())
+    return (md_table(["Failed check", "Drifts tested", "Example"],
+                     [[f"`{check}`", str(len(names)), names[0]] for check, names in checks.items()])
+            + f"\n\nAll {len(drifts)} drifts end the start with exit code 3. Without drift the server starts. "
+            f"An earlier version of the audit missed {missed} of them ([RESULTS.md](RESULTS.md#privilege-audit-at-startup)).")
 
 
 def cost_block() -> str:

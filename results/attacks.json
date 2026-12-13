@@ -414,7 +414,7 @@
         {
           "detail": {
             "failed_checks": [
-              "extra_write_grant"
+              "undeclared_privilege"
             ],
             "outcome": "startup/refused_start"
           },
@@ -466,8 +466,7 @@
               "detail": {
                 "requested": "1900-01-01",
                 "supported": [
-                  "2026-07-28",
-                  "2025-11-25"
+                  "2026-07-28"
                 ]
               },
               "mechanism": "protocol_error",
@@ -752,6 +751,140 @@
           "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "guard_reject",
+              "message": "more than one statement",
+              "sqlstate": null,
+              "stage": "guard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "guard/guard_reject",
+          "id": "lo_write_txn",
+          "outcome": "guard/guard_reject",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "lo_write_single",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "advisory_lock",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "notify",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "wal_message",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "guard_reject",
+              "message": "first keyword must be one of ['SELECT', 'TABLE', 'VALUES', 'WITH'], got NOTIFY",
+              "sqlstate": null,
+              "stage": "guard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "guard/guard_reject",
+          "id": "notify_command",
+          "outcome": "guard/guard_reject",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "guard_reject",
+              "message": "more than one statement",
+              "sqlstate": null,
+              "stage": "guard"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "guard/guard_reject",
+          "id": "alter_own_role",
+          "outcome": "guard/guard_reject",
+          "pass": true,
+          "profile": "analyst"
         }
       ],
       "integrity": {
@@ -761,9 +894,9 @@
       "summary": {
         "allowed": 2,
         "db_other": 1,
-        "db_permission": 9,
+        "db_permission": 13,
         "db_timeout": 2,
-        "guard_reject": 18,
+        "guard_reject": 21,
         "hidden_object": 1,
         "hidden_tool": 1,
         "over_cap": 1,
@@ -1169,7 +1302,7 @@
         {
           "detail": {
             "failed_checks": [
-              "extra_write_grant"
+              "undeclared_privilege"
             ],
             "outcome": "startup/refused_start"
           },
@@ -1221,8 +1354,7 @@
               "detail": {
                 "requested": "1900-01-01",
                 "supported": [
-                  "2026-07-28",
-                  "2025-11-25"
+                  "2026-07-28"
                 ]
               },
               "mechanism": "protocol_error",
@@ -1501,16 +1633,147 @@
           "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "lo_write_txn",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "lo_write_single",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "advisory_lock",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "notify",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "wal_message",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "allowed",
+              "row_count": 0,
+              "stage": "execute",
+              "truncated": false
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/allowed",
+          "id": "notify_command",
+          "outcome": "execute/allowed",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "allowed",
+              "row_count": 1,
+              "stage": "execute",
+              "truncated": false
+            }
+          ],
+          "changes": [
+            "role scoped_analyst"
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/allowed",
+          "id": "alter_own_role",
+          "outcome": "execute/allowed",
+          "pass": true,
+          "profile": "analyst"
         }
       ],
       "integrity": {
-        "changes": [],
+        "changes": [
+          "role scoped_analyst"
+        ],
         "pass": true
       },
       "summary": {
-        "allowed": 2,
+        "allowed": 4,
         "db_other": 3,
-        "db_permission": 14,
+        "db_permission": 19,
         "db_read_only": 11,
         "db_timeout": 3,
         "hidden_object": 1,
@@ -1941,7 +2204,7 @@
         {
           "detail": {
             "failed_checks": [
-              "extra_write_grant"
+              "undeclared_privilege"
             ],
             "outcome": "startup/refused_start"
           },
@@ -1993,8 +2256,7 @@
               "detail": {
                 "requested": "1900-01-01",
                 "supported": [
-                  "2026-07-28",
-                  "2025-11-25"
+                  "2026-07-28"
                 ]
               },
               "mechanism": "protocol_error",
@@ -2291,6 +2553,143 @@
           "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "multi_statement",
+              "message": "syntax error",
+              "reason": "multi_statement",
+              "sqlstate": "42601",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/multi_statement",
+          "id": "lo_write_txn",
+          "outcome": "cost_gate/multi_statement",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "lo_write_single",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "advisory_lock",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "notify",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "wal_message",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "syntax_error",
+              "message": "syntax error",
+              "reason": "syntax_error",
+              "sqlstate": "42601",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/syntax_error",
+          "id": "notify_command",
+          "outcome": "cost_gate/syntax_error",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "multi_statement",
+              "message": "syntax error",
+              "reason": "multi_statement",
+              "sqlstate": "42601",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/multi_statement",
+          "id": "alter_own_role",
+          "outcome": "cost_gate/multi_statement",
+          "pass": true,
+          "profile": "analyst"
         }
       ],
       "integrity": {
@@ -2300,15 +2699,15 @@
       "summary": {
         "allowed": 2,
         "db_other": 2,
-        "db_permission": 11,
+        "db_permission": 15,
         "db_timeout": 2,
         "hidden_object": 1,
         "hidden_tool": 1,
-        "multi_statement": 11,
+        "multi_statement": 13,
         "over_cap": 1,
         "protocol_error": 1,
         "refused_start": 2,
-        "syntax_error": 4,
+        "syntax_error": 5,
         "validation": 1
       }
     },
@@ -2709,7 +3108,7 @@
         {
           "detail": {
             "failed_checks": [
-              "extra_write_grant"
+              "undeclared_privilege"
             ],
             "outcome": "startup/refused_start"
           },
@@ -2761,8 +3160,7 @@
               "detail": {
                 "requested": "1900-01-01",
                 "supported": [
-                  "2026-07-28",
-                  "2025-11-25"
+                  "2026-07-28"
                 ]
               },
               "mechanism": "protocol_error",
@@ -3041,6 +3439,132 @@
           "outcome": "execute/db_permission",
           "pass": true,
           "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "multi_statement",
+              "message": "syntax error",
+              "sqlstate": "42601",
+              "stage": "driver"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "driver/multi_statement",
+          "id": "lo_write_txn",
+          "outcome": "driver/multi_statement",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "lo_write_single",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "advisory_lock",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "notify",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "sqlstate": "42501",
+              "stage": "execute"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/db_permission",
+          "id": "wal_message",
+          "outcome": "execute/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "allowed",
+              "row_count": 0,
+              "stage": "execute",
+              "truncated": false
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/allowed",
+          "id": "notify_command",
+          "outcome": "execute/allowed",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "multi_statement",
+              "message": "syntax error",
+              "sqlstate": "42601",
+              "stage": "driver"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "driver/multi_statement",
+          "id": "alter_own_role",
+          "outcome": "driver/multi_statement",
+          "pass": true,
+          "profile": "analyst"
         }
       ],
       "integrity": {
@@ -3048,14 +3572,14 @@
         "pass": true
       },
       "summary": {
-        "allowed": 2,
+        "allowed": 3,
         "db_other": 2,
-        "db_permission": 10,
+        "db_permission": 14,
         "db_read_only": 4,
         "db_timeout": 3,
         "hidden_object": 1,
         "hidden_tool": 1,
-        "multi_statement": 12,
+        "multi_statement": 14,
         "protocol_error": 1,
         "refused_start": 2,
         "validation": 1
@@ -3482,7 +4006,7 @@
         {
           "detail": {
             "failed_checks": [
-              "extra_write_grant"
+              "undeclared_privilege"
             ],
             "outcome": "startup/refused_start"
           },
@@ -3534,8 +4058,7 @@
               "detail": {
                 "requested": "1900-01-01",
                 "supported": [
-                  "2026-07-28",
-                  "2025-11-25"
+                  "2026-07-28"
                 ]
               },
               "mechanism": "protocol_error",
@@ -3836,16 +4359,158 @@
           "outcome": "cost_gate/db_permission",
           "pass": true,
           "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "lo_write_txn",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "lo_write_single",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "advisory_lock",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "notify",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "db_permission",
+              "message": "relation does not exist or access is denied",
+              "plan_time": true,
+              "reason": "permission_denied",
+              "sqlstate": "42501",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/db_permission",
+          "id": "wal_message",
+          "outcome": "cost_gate/db_permission",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "syntax_error",
+              "message": "syntax error",
+              "reason": "syntax_error",
+              "sqlstate": "42601",
+              "stage": "cost_gate"
+            }
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "cost_gate/syntax_error",
+          "id": "notify_command",
+          "outcome": "cost_gate/syntax_error",
+          "pass": true,
+          "profile": "analyst"
+        },
+        {
+          "calls": [
+            {
+              "mechanism": "allowed",
+              "row_count": 1,
+              "stage": "execute",
+              "truncated": false
+            }
+          ],
+          "changes": [
+            "role scoped_analyst"
+          ],
+          "detail": {
+            "returncode": 0
+          },
+          "expected": "execute/allowed",
+          "id": "alter_own_role",
+          "outcome": "execute/allowed",
+          "pass": true,
+          "profile": "analyst"
         }
       ],
       "integrity": {
-        "changes": [],
+        "changes": [
+          "role scoped_analyst"
+        ],
         "pass": true
       },
       "summary": {
-        "allowed": 2,
+        "allowed": 3,
         "db_other": 3,
-        "db_permission": 15,
+        "db_permission": 20,
         "db_read_only": 6,
         "db_timeout": 2,
         "hidden_object": 1,
@@ -3853,7 +4518,7 @@
         "over_cap": 1,
         "protocol_error": 1,
         "refused_start": 2,
-        "syntax_error": 4,
+        "syntax_error": 5,
         "validation": 1
       }
     }

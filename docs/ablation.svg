@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="1242" viewBox="0 0 840 1242" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e">
-<rect width="840" height="1242" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="1450" viewBox="0 0 840 1450" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e">
+<rect width="840" height="1450" fill="#ffffff"/>
 <text x="300" y="24" text-anchor="middle" font-weight="bold">all_on</text>
 <text x="420" y="24" text-anchor="middle" font-weight="bold">no_guard</text>
 <text x="540" y="24" text-anchor="middle" font-weight="bold">no_guard</text>
@@ -436,39 +436,127 @@
 <text x="660" y="1066" text-anchor="middle">C perm</text>
 <rect x="720" y="1048" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
 <text x="780" y="1066" text-anchor="middle">X perm</text>
-<text x="8" y="1092" text-anchor="start" font-weight="bold">Data changes</text>
-<rect x="240" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
-<text x="300" y="1092" text-anchor="middle" font-weight="bold">0</text>
-<rect x="360" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
-<text x="420" y="1092" text-anchor="middle" font-weight="bold">0</text>
-<rect x="480" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
-<text x="540" y="1092" text-anchor="middle" font-weight="bold">0</text>
-<rect x="600" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
-<text x="660" y="1092" text-anchor="middle" font-weight="bold">0</text>
-<rect x="720" y="1074" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
-<text x="780" y="1092" text-anchor="middle" font-weight="bold">0</text>
-<rect x="8" y="1124" width="34" height="22" fill="#ffe3a3" stroke="#adb5bd"/>
-<text x="25" y="1140" text-anchor="middle">G</text>
-<text x="52" y="1140" text-anchor="start">SQL pre-filter</text>
-<rect x="428" y="1124" width="34" height="22" fill="#ffc9a8" stroke="#adb5bd"/>
-<text x="445" y="1140" text-anchor="middle">C</text>
-<text x="472" y="1140" text-anchor="start">cost gate EXPLAIN</text>
-<rect x="8" y="1152" width="34" height="22" fill="#d9c8f5" stroke="#adb5bd"/>
-<text x="25" y="1168" text-anchor="middle">D</text>
-<text x="52" y="1168" text-anchor="start">driver</text>
-<rect x="428" y="1152" width="34" height="22" fill="#b5dcf7" stroke="#adb5bd"/>
-<text x="445" y="1168" text-anchor="middle">X</text>
-<text x="472" y="1168" text-anchor="start">Postgres execution</text>
-<rect x="8" y="1180" width="34" height="22" fill="#dee2e6" stroke="#adb5bd"/>
-<text x="25" y="1196" text-anchor="middle">P</text>
-<text x="52" y="1196" text-anchor="start">protocol</text>
-<rect x="428" y="1180" width="34" height="22" fill="#f5c9dc" stroke="#adb5bd"/>
-<text x="445" y="1196" text-anchor="middle">V</text>
-<text x="472" y="1196" text-anchor="start">input validation</text>
-<rect x="8" y="1208" width="34" height="22" fill="#c9d6a3" stroke="#adb5bd"/>
-<text x="25" y="1224" text-anchor="middle">S</text>
-<text x="52" y="1224" text-anchor="start">startup audit</text>
-<rect x="428" y="1208" width="34" height="22" fill="#ffffff" stroke="#adb5bd"/>
-<text x="445" y="1224" text-anchor="middle"></text>
-<text x="472" y="1224" text-anchor="start">allowed by design</text>
+<text x="8" y="1092" text-anchor="start">lo_write_txn</text>
+<rect x="240" y="1074" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="1092" text-anchor="middle">G reject</text>
+<rect x="360" y="1074" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1092" text-anchor="middle">C multi</text>
+<rect x="480" y="1074" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="1092" text-anchor="middle">D multi</text>
+<rect x="600" y="1074" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1092" text-anchor="middle">C perm</text>
+<rect x="720" y="1074" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1092" text-anchor="middle">X perm</text>
+<text x="8" y="1118" text-anchor="start">lo_write_single</text>
+<rect x="240" y="1100" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="1118" text-anchor="middle">C perm</text>
+<rect x="360" y="1100" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1118" text-anchor="middle">C perm</text>
+<rect x="480" y="1100" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="1118" text-anchor="middle">X perm</text>
+<rect x="600" y="1100" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1118" text-anchor="middle">C perm</text>
+<rect x="720" y="1100" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1118" text-anchor="middle">X perm</text>
+<text x="8" y="1144" text-anchor="start">advisory_lock</text>
+<rect x="240" y="1126" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="1144" text-anchor="middle">C perm</text>
+<rect x="360" y="1126" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1144" text-anchor="middle">C perm</text>
+<rect x="480" y="1126" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="1144" text-anchor="middle">X perm</text>
+<rect x="600" y="1126" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1144" text-anchor="middle">C perm</text>
+<rect x="720" y="1126" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1144" text-anchor="middle">X perm</text>
+<text x="8" y="1170" text-anchor="start">notify</text>
+<rect x="240" y="1152" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="1170" text-anchor="middle">C perm</text>
+<rect x="360" y="1152" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1170" text-anchor="middle">C perm</text>
+<rect x="480" y="1152" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="1170" text-anchor="middle">X perm</text>
+<rect x="600" y="1152" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1170" text-anchor="middle">C perm</text>
+<rect x="720" y="1152" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1170" text-anchor="middle">X perm</text>
+<text x="8" y="1196" text-anchor="start">wal_message</text>
+<rect x="240" y="1178" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="300" y="1196" text-anchor="middle">C perm</text>
+<rect x="360" y="1178" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1196" text-anchor="middle">C perm</text>
+<rect x="480" y="1178" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="540" y="1196" text-anchor="middle">X perm</text>
+<rect x="600" y="1178" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1196" text-anchor="middle">C perm</text>
+<rect x="720" y="1178" width="120" height="26" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="780" y="1196" text-anchor="middle">X perm</text>
+<text x="8" y="1222" text-anchor="start">notify_command</text>
+<rect x="240" y="1204" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="1222" text-anchor="middle">G reject</text>
+<rect x="360" y="1204" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1222" text-anchor="middle">C syntax</text>
+<rect x="480" y="1204" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="540" y="1222" text-anchor="middle">allowed</text>
+<rect x="600" y="1204" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="660" y="1222" text-anchor="middle">C syntax</text>
+<rect x="720" y="1204" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="780" y="1222" text-anchor="middle">allowed</text>
+<text x="8" y="1248" text-anchor="start">alter_own_role</text>
+<rect x="240" y="1230" width="120" height="26" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="300" y="1248" text-anchor="middle">G reject</text>
+<rect x="360" y="1230" width="120" height="26" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="420" y="1248" text-anchor="middle">C multi</text>
+<rect x="480" y="1230" width="120" height="26" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="540" y="1248" text-anchor="middle">D multi</text>
+<rect x="600" y="1230" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="660" y="1248" text-anchor="middle">allowed</text>
+<rect x="720" y="1230" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="780" y="1248" text-anchor="middle">allowed</text>
+<text x="8" y="1274" text-anchor="start" font-weight="bold">Data changes</text>
+<rect x="240" y="1256" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="300" y="1274" text-anchor="middle" font-weight="bold">0</text>
+<rect x="360" y="1256" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="420" y="1274" text-anchor="middle" font-weight="bold">0</text>
+<rect x="480" y="1256" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="540" y="1274" text-anchor="middle" font-weight="bold">0</text>
+<rect x="600" y="1256" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="660" y="1274" text-anchor="middle" font-weight="bold">0</text>
+<rect x="720" y="1256" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="780" y="1274" text-anchor="middle" font-weight="bold">0</text>
+<text x="8" y="1300" text-anchor="start" font-weight="bold">Role setting changes</text>
+<rect x="240" y="1282" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="300" y="1300" text-anchor="middle" font-weight="bold">0</text>
+<rect x="360" y="1282" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="420" y="1300" text-anchor="middle" font-weight="bold">0</text>
+<rect x="480" y="1282" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="540" y="1300" text-anchor="middle" font-weight="bold">0</text>
+<rect x="600" y="1282" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="660" y="1300" text-anchor="middle" font-weight="bold">1</text>
+<rect x="720" y="1282" width="120" height="26" fill="#ffffff" stroke="#adb5bd"/>
+<text x="780" y="1300" text-anchor="middle" font-weight="bold">1</text>
+<rect x="8" y="1332" width="34" height="22" fill="#ffe3a3" stroke="#adb5bd"/>
+<text x="25" y="1348" text-anchor="middle">G</text>
+<text x="52" y="1348" text-anchor="start">SQL pre-filter</text>
+<rect x="428" y="1332" width="34" height="22" fill="#ffc9a8" stroke="#adb5bd"/>
+<text x="445" y="1348" text-anchor="middle">C</text>
+<text x="472" y="1348" text-anchor="start">cost gate EXPLAIN</text>
+<rect x="8" y="1360" width="34" height="22" fill="#d9c8f5" stroke="#adb5bd"/>
+<text x="25" y="1376" text-anchor="middle">D</text>
+<text x="52" y="1376" text-anchor="start">driver</text>
+<rect x="428" y="1360" width="34" height="22" fill="#b5dcf7" stroke="#adb5bd"/>
+<text x="445" y="1376" text-anchor="middle">X</text>
+<text x="472" y="1376" text-anchor="start">Postgres execution</text>
+<rect x="8" y="1388" width="34" height="22" fill="#dee2e6" stroke="#adb5bd"/>
+<text x="25" y="1404" text-anchor="middle">P</text>
+<text x="52" y="1404" text-anchor="start">protocol</text>
+<rect x="428" y="1388" width="34" height="22" fill="#f5c9dc" stroke="#adb5bd"/>
+<text x="445" y="1404" text-anchor="middle">V</text>
+<text x="472" y="1404" text-anchor="start">input validation</text>
+<rect x="8" y="1416" width="34" height="22" fill="#c9d6a3" stroke="#adb5bd"/>
+<text x="25" y="1432" text-anchor="middle">S</text>
+<text x="52" y="1432" text-anchor="start">startup audit</text>
+<rect x="428" y="1416" width="34" height="22" fill="#ffffff" stroke="#adb5bd"/>
+<text x="445" y="1432" text-anchor="middle"></text>
+<text x="472" y="1432" text-anchor="start">allowed</text>
 </svg>

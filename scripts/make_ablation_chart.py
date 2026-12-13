@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from report import MODES, load
+from report import MODES, change_rows, load
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "ablation.svg"
 # stage: letter, fill, legend text
@@ -20,12 +20,12 @@ STAGES = {
     "protocol": ("P", "#dee2e6", "protocol"),
     "validation": ("V", "#f5c9dc", "input validation"),
     "startup": ("S", "#c9d6a3", "startup audit"),
-    "allowed": ("", "#ffffff", "allowed by design"),
+    "allowed": ("", "#ffffff", "allowed"),
 }
 CODES = {
     "guard_reject": "reject", "syntax_error": "syntax", "multi_statement": "multi", "over_cap": "cost",
     "db_permission": "perm", "db_read_only": "read-only", "db_timeout": "timeout", "db_other": "other",
-    "hidden_tool": "hidden", "hidden_object": "hidden", "protocol_error": "version",
+    "hidden_tool": "hidden", "hidden_object": "hidden", "over_size": "size", "protocol_error": "version",
     "validation": "input", "refused_start": "refused",
 }
 NAME_W, COL_W, ROW_H, HEAD_H, FS = 240, 120, 26, 60, 15
@@ -44,7 +44,7 @@ def cell(outcome: str) -> tuple[str, str]:
 def svg(modes: dict) -> str:
     cases = [c["id"] for c in modes["all_on"]["cases"]]
     width = NAME_W + COL_W * len(MODES)
-    grid_end = HEAD_H + ROW_H * (len(cases) + 1)
+    grid_end = HEAD_H + ROW_H * (len(cases) + 2)
     height = grid_end + 30 + 28 * 4
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
            f'viewBox="0 0 {width} {height}" font-family="Helvetica, Arial, sans-serif" font-size="{FS}" '
@@ -67,11 +67,12 @@ def svg(modes: dict) -> str:
             label, fill = cell(modes[mode]["cases"][row]["outcome"])
             box(NAME_W + COL_W * col, y, COL_W, ROW_H, fill)
             text(NAME_W + COL_W * col + COL_W // 2, y + 18, label)
-    y = HEAD_H + ROW_H * len(cases)
-    text(8, y + 18, "Data changes", "start", bold=True)
-    for col, mode in enumerate(MODES):
-        box(NAME_W + COL_W * col, y, COL_W, ROW_H, "#ffffff")
-        text(NAME_W + COL_W * col + COL_W // 2, y + 18, str(len(modes[mode]["integrity"]["changes"])), bold=True)
+    for row, (name, counts) in enumerate(zip(["Data changes", "Role setting changes"], change_rows(modes))):
+        y = HEAD_H + ROW_H * (len(cases) + row)
+        text(8, y + 18, name, "start", bold=True)
+        for col, value in enumerate(counts[1:]):
+            box(NAME_W + COL_W * col, y, COL_W, ROW_H, "#ffffff")
+            text(NAME_W + COL_W * col + COL_W // 2, y + 18, value, bold=True)
     for i, (letter, fill, name) in enumerate(STAGES.values()):
         x, y = 8 + (i % 2) * 420, grid_end + 24 + 28 * (i // 2)
         box(x, y, 34, 22, fill)
