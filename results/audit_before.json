@@ -1,0 +1,165 @@
+{
+  "cases": [
+    {
+      "drift": "INSERT granted on a table",
+      "exit_code": 3,
+      "failed_checks": [
+        "extra_write_grant"
+      ]
+    },
+    {
+      "drift": "INSERT granted on a view",
+      "exit_code": 3,
+      "failed_checks": [
+        "extra_write_grant"
+      ]
+    },
+    {
+      "drift": "UPDATE granted on one column",
+      "exit_code": 3,
+      "failed_checks": [
+        "column_write_grant"
+      ]
+    },
+    {
+      "drift": "MAINTAIN granted on a table",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "UPDATE granted on a sequence",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "SELECT on an undeclared view",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "SELECT on a view that reads a denied column",
+      "exit_code": 3,
+      "failed_checks": [
+        "dangerous_view"
+      ]
+    },
+    {
+      "drift": "SELECT on one column of a view",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "SELECT on a view over a view",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "SELECT and INSERT on a table in another schema",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "SELECT granted to PUBLIC",
+      "exit_code": 3,
+      "failed_checks": [
+        "select_drift"
+      ]
+    },
+    {
+      "drift": "CREATE on the schema",
+      "exit_code": 3,
+      "failed_checks": [
+        "schema_create"
+      ]
+    },
+    {
+      "drift": "CREATE on the database",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "TEMP on the database",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "SELECT missing on a declared table",
+      "exit_code": 3,
+      "failed_checks": [
+        "select_drift"
+      ]
+    },
+    {
+      "drift": "Ownership of a table, own privileges revoked",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "SELECT on the password catalog",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "Membership in another role",
+      "exit_code": 3,
+      "failed_checks": [
+        "role_membership"
+      ]
+    },
+    {
+      "drift": "Read-only default switched off",
+      "exit_code": 3,
+      "failed_checks": [
+        "read_only_default"
+      ]
+    },
+    {
+      "drift": "EXECUTE on a SECURITY DEFINER function",
+      "exit_code": 3,
+      "failed_checks": [
+        "secdef_execute"
+      ]
+    },
+    {
+      "drift": "SECURITY DEFINER function in another schema",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "EXECUTE on `lo_from_bytea`",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "EXECUTE on `pg_terminate_backend`",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "EXECUTE on `pg_advisory_lock`",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "EXECUTE on `pg_notify`",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "EXECUTE on `pg_logical_emit_message`",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "EXECUTE on `pg_export_snapshot`",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "drift": "EXECUTE on `pg_current_xact_id`",
+      "exit_code": 0,
+      "failed_checks": []
+    }
+  ],
+  "commit": "06ff1eb"
+}
