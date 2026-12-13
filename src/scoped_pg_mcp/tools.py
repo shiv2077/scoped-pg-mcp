@@ -308,7 +308,8 @@ TOOL_DEFS: dict[str, ToolDef] = {
         DescribeTableInput, tool_describe_table,
     ),
     "query": ToolDef(
-        "query", "Run a single read-only SQL statement with row and byte caps",
+        "query", "Run a single read-only SQL statement with row and byte caps. "
+        "Numeric values, and fractions inside JSON, come back as exact strings",
         QueryInput, tool_query,
     ),
     "explain": ToolDef(

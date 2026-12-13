@@ -11,9 +11,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
 import psycopg
+from psycopg.types.json import set_json_loads
 
 from .profiles import Profile
 
@@ -264,9 +266,9 @@ def classify_plan_error(exc: Exception, prepared: bool = True) -> tuple[str, str
 
 def json_safe(value: Any) -> Any:
     if isinstance(value, Decimal):
-        value = float(value)
+        return format(value, "f")  # exact, where a float would round
     if isinstance(value, float) and not math.isfinite(value):
-        return str(value)  # JSON has no NaN or Infinity
+        return format(Decimal(value), "f")  # JSON has no NaN or Infinity
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, (bytes, bytearray, memoryview)):
@@ -319,6 +321,7 @@ def run_query(
     rejects multi-statement strings even when the pre-filter is off
     (ADR-010); prepared=False is the ablation flag for the attack suite
     only. Fetches max_rows + 1 to detect truncation."""
+    set_json_loads(partial(json.loads, parse_float=Decimal), conn)
     outcome = QueryOutcome()
     start = time.perf_counter()
     with conn.transaction():

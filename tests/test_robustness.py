@@ -47,11 +47,12 @@ def test_server_survives_bad_requests():
 
 def test_non_finite_numbers_are_strings():
     cmd, env = server_cmd()
-    sql = "SELECT 'NaN'::float8, 'Infinity'::float8, 'NaN'::numeric"
+    sql = ("SELECT 'NaN'::float8, 'Infinity'::float8, '-Infinity'::float8, "
+           "'NaN'::numeric, 'Infinity'::numeric, '-Infinity'::numeric")
     proc = subprocess.run(cmd, input=query(1, sql) + "\n", capture_output=True, text=True,
                           timeout=30, env=env)
     rows = strict_loads(proc.stdout)["result"]["structuredContent"]["rows"]
-    assert rows == [["nan", "inf", "nan"]]
+    assert rows == [["NaN", "Infinity", "-Infinity"] * 2]
 
 
 def test_silent_database_host_gives_up(monkeypatch):

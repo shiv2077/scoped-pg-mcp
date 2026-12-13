@@ -162,6 +162,14 @@ def test_byte_cap_on_one_huge_cell():
     assert payload["rows"] == [] and payload["truncated"] is True
 
 
+def test_numeric_values_are_exact():
+    number = "12345678901234567890.123456789"
+    sql = (f"SELECT {number}::numeric, ARRAY[1.10::numeric], 1e-20::numeric, "
+           f"'{{\"a\": {number}, \"b\": 2}}'::jsonb, 1.5::float8")
+    _msg, payload = run_call(call_query(1, sql)[0])
+    assert payload["rows"] == [[number, ["1.10"], "0.00000000000000000001", {"a": number, "b": 2}, 1.5]]
+
+
 def test_explain_tool():
     line = modern_req(1, "tools/call", {"name": "explain", "arguments": {"sql": "SELECT * FROM film"}})
     _msg, payload = run_call(line, profile="analyst")
