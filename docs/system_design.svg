@@ -67,6 +67,6 @@
 <text x="80" y="394.45" font-size="17" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#1e1e1e">under cap</text>
 <text x="300" y="376.95" font-size="17" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#1e1e1e">EXPLAIN</text>
 <text x="263" y="466.95" font-size="17" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#1e1e1e">one statement</text>
-<text x="560" y="595.95" font-size="17" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#1e1e1e">rows or SQLSTATE</text>
+<text x="560" y="582.95" font-size="17" text-anchor="middle" stroke="#ffffff" stroke-width="5" paint-order="stroke" fill="#1e1e1e">rows or SQLSTATE</text>
 <text x="40" y="630" font-size="17" text-anchor="start" font-weight="bold"><tspan x="40" dy="0">Legend: security role</tspan></text>
 </svg>

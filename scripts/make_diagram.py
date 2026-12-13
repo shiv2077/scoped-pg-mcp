@@ -58,7 +58,7 @@ def build() -> Diagram:
             Arrow("readonly", "grants"),
             Arrow("grants", "caps"),
             Arrow("caps", "stdio", via=[(900, 590), (15, 590), (15, 225), (377.5, 225)],
-                  label="rows or SQLSTATE", at=(560, 590)),
+                  label="rows or SQLSTATE", at=(560, 577)),
         ],
         texts=[Text(40, 630, "Legend: security role", bold=True)],
     )
