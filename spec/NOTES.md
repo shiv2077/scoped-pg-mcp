@@ -12,7 +12,7 @@ Later protocol decisions point to a rule number below.
 
 - R3. No handshake. Every request carries `params._meta["io.modelcontextprotocol/protocolVersion"]`. Source: spec/2026-07-28/versioning.md (Protocol Version Negotiation) and spec/2026-07-28/index.md (_meta, Per-request protocol fields).
 - R4. `params._meta["io.modelcontextprotocol/clientCapabilities"]` is also required on every modern request; a request missing a required `_meta` field is rejected with JSON-RPC -32602. Source: spec/2026-07-28/index.md (Per-request protocol fields table).
-- R5. Unsupported version: reply with error code -32022, message "Unsupported protocol version", and `data: {supported: [...], requested: "..."}`. Source: spec/2026-07-28/versioning.md and schema definition UnsupportedProtocolVersionError.
+- R5. Unsupported version: reply with error code -32022, message "Unsupported protocol version", and `data: {supported: [...], requested: "..."}`. The list holds only versions that this server accepts in `_meta` (ADR-015). Source: spec/2026-07-28/versioning.md and schema definition UnsupportedProtocolVersionError.
 - R6. The server MUST implement `server/discover`. Its result is a DiscoverResult with required fields `resultType`, `supportedVersions`, `capabilities`, `ttlMs`, `cacheScope`, and `_meta["io.modelcontextprotocol/serverInfo"]`. Source: spec/2026-07-28/discover.md and schema DiscoverResult.
 - R7. Modern servers are stateless: they MUST NOT rely on prior requests to establish version, capabilities, or identity. Source: spec/2026-07-28/index.md (statelessness bullets).
 - R8. Every modern result carries `resultType: "complete"` (required by schema Result). Listable results (server/discover, tools/list) also require `ttlMs` and `cacheScope`. Source: spec/2026-07-28/changelog.md (items 8 and 5) and schema CacheableResult.
@@ -29,7 +29,7 @@ Later protocol decisions point to a rule number below.
 
 ## Dual-era behavior on one stdio process
 
-- R16. A request carrying modern per-request `_meta` is served statelessly as modern. An `initialize` request selects legacy semantics for the rest of the stdio process. Source: spec/2026-07-28/versioning.md (Backward Compatibility with Initialization-Based Versions, dual-era server bullets).
+- R16. A request carrying modern per-request `_meta` is served statelessly as modern, also after `initialize`. An `initialize` request selects legacy semantics for the other requests of the stdio process. The specification allows serving both eras at the same time. Source: spec/2026-07-28/versioning.md (Backward Compatibility with Initialization-Based Versions, dual-era server bullets).
 - R17. A modern-only server receiving `initialize` rejects it as an unknown method (initialize is not a modern method and the request lacks required `_meta`). Source: spec/2026-07-28/versioning.md compatibility matrix (Legacy client vs Modern server row).
 - R18. Client probe on stdio: send `server/discover` first. DiscoverResult or a recognized modern error (e.g. -32022) means modern; any other error or silence means legacy, fall back to `initialize`. Fallback MUST NOT be keyed to one specific error code. Source: spec/2026-07-28/stdio.md (Backward Compatibility).
 

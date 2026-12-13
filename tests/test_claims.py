@@ -22,6 +22,7 @@ NOT_RESULTS = {
     "17": "Postgres major version, in results/environment.json as 17.12",
     "26000": "SQLSTATE, invalid statement name",
     "3.14": "Python version, in pyproject.toml",
+    "0600": "file mode, in server.py as 0o600",
 }
 
 

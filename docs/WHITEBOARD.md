@@ -19,12 +19,15 @@
 client -> protocol -> checks (pre-filter, cost gate) -> driver -> [ Postgres: role grants ] -> caps and errors
 ```
 
-Draw a thick line around the Postgres box. In the `db_only` mode every check left of it is off, and no data changed.
+Draw a thick line around the Postgres box. In the `db_only` mode every check left of it is off, and no table, sequence or large object changed. One attack did change the role's own settings.
 
 ## Questions
 
 **Why a role per profile?**
-The database already has a tested permission system. Checks in the server would have to understand every SQL trick, while a role without write grants cannot write however the query is phrased ([ADR-003](../DECISIONS.md#adr-003-database-roles-as-the-permission-boundary)).
+The database already has a tested permission system. Checks in the server would have to understand every SQL trick, while Postgres checks privileges on whatever finally runs. The boundary is all of the role's effective privileges, not only its table grants. `PUBLIC` can execute functions that store large objects or end other sessions, so those are revoked too ([ADR-003](../DECISIONS.md#adr-003-database-roles-as-the-permission-boundary)).
+
+**What can the role still do with every check off?**
+It can change its own settings and password, and it can send `NOTIFY`. Postgres has no privilege that takes this away. The single-statement rule stops the first, and the pre-filter or the cost gate stops the second ([ADR-020](../DECISIONS.md#adr-020-public-can-execute-catalog-functions-with-side-effects)).
 
 **What does `SELECT *` do under column grants?**
 It fails with 42501, because it names a column the role cannot read. That is clearer than silently dropping the column ([ADR-004](../DECISIONS.md#adr-004-column-level-grants-for-pii)).
@@ -42,7 +45,7 @@ It sends `server/discover` first. A discover result or a known modern error mean
 To serve both eras from one process and to know exactly what is on the wire. The price is maintaining that code, so tests validate messages against the official schemas ([ADR-001](../DECISIONS.md#adr-001-no-mcp-sdk-in-the-server)).
 
 **How did a function get around the column grants?**
-`rewards_report` is `SECURITY DEFINER`, so it runs as its owner, and Postgres lets everyone execute new functions by default. The fix revokes that, and the startup audit refuses any role that can run such a function ([ADR-019](../DECISIONS.md#adr-019-security-definer-functions-and-views-bypass-column-grants)).
+`rewards_report` is `SECURITY DEFINER`, so it runs as its owner, and Postgres lets everyone execute new functions by default. The fix revokes that, and the startup audit refuses any role that can run such a function in any schema ([ADR-019](../DECISIONS.md#adr-019-security-definer-functions-and-views-bypass-column-grants)).
 
 **Why a new connection for every call?**
 Nothing can carry over if the session no longer exists. A shared connection with `DISCARD ALL` was faster but had failed silently in an earlier version ([ADR-013](../DECISIONS.md#adr-013-one-connection-per-tool-call)).
@@ -57,4 +60,4 @@ It is a regression record of known attacks on one database. Some expectations we
 Identity arrives with each request, so the role must be chosen per request, with a connection pool per role and token checks in front. The grants and the audit stay the same ([ADR-006](../DECISIONS.md#adr-006-profile-fixed-per-process-credentials-from-environment)).
 
 **What would you do differently?**
-Write the data check and the result schemas before the attack cases. The first data check compared row counts and would have missed an update.
+Write the data check and the result schemas before the attack cases. The first data check compared row counts and would have missed an update. The second one covered tables only and missed a large object. I would also start the audit from "deny everything", not from a list of known mistakes.
