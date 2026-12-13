@@ -8,50 +8,59 @@ from pathlib import Path
 from diagram import Arrow, Box, Diagram, Region, Text, write
 
 STEM = Path(__file__).resolve().parent.parent / "docs" / "system_design"
-BLUE, GREEN, ORANGE = "#e7f5ff", "#ebfbee", "#fff4e6"
+
+# One axis: the security role. Every style here has a legend entry.
+PLUMBING = {"fill": "#e7f5ff"}
+GUARDRAIL = {"dashed": True}
+BOUNDARY = {"fill": "#ebfbee", "stroke": 6}
+EXTERNAL = {"external": True}
+LEGEND = "legend-"
 
 
 def build() -> Diagram:
     return Diagram(
-        w=1000, h=700,
+        w=1000, h=745,
         boxes=[
-            Box("startup", 220, 15, 400, 50, ["Startup privilege audit, exit 3"], ORANGE),
-            Box("client", 20, 130, 160, 60, ["MCP client"], external=True),
-            Box("stdio", 220, 130, 160, 60, ["stdio"], BLUE),
-            Box("era", 420, 130, 160, 60, ["Era", "detection"], BLUE),
-            Box("dispatch", 620, 130, 160, 60, ["Dispatch"], BLUE),
-            Box("profile", 820, 130, 160, 60, ["Profile gate"], BLUE),
-            Box("pydantic", 820, 270, 160, 60, ["Pydantic", "validation"], BLUE),
-            Box("guard", 620, 270, 160, 60, ["sqlguard", "pre-filter"], dashed=True),
-            Box("cost", 420, 270, 160, 60, ["Cost gate"], dashed=True),
-            Box("driver", 220, 270, 160, 60, ["Driver", "single stmt"], BLUE),
-            Box("readonly", 450, 440, 190, 80, ["Read-only", "transaction", "= guardrail"], dashed=True),
-            Box("grants", 220, 440, 190, 80, ["Role grants", "and ownership", "= boundary"], GREEN, stroke=6),
-            Box("caps", 20, 440, 160, 80, ["Row and byte", "caps, error", "normalizing"], BLUE),
-            Box("log", 820, 440, 160, 80, ["Audit log", "(optional)"], dashed=True),
-            Box("k1", 20, 630, 110, 40, ["built"], BLUE),
-            Box("k2", 160, 630, 290, 40, ["guardrail or optional"], dashed=True),
-            Box("k3", 480, 630, 240, 40, ["security boundary"], GREEN, stroke=6),
+            Box("startup", 40, 8, 215, 54, ["Startup privilege", "audit, exit 3"], **GUARDRAIL),
+            Box("log", 455, 8, 135, 54, ["Audit log", "(optional)"], **PLUMBING),
+            Box("client", 40, 110, 145, 70, ["MCP client"], **EXTERNAL),
+            Box("stdio", 305, 110, 145, 70, ["stdio"], **PLUMBING),
+            Box("era", 570, 110, 145, 70, ["Era", "detection"], **PLUMBING),
+            Box("dispatch", 835, 110, 145, 70, ["Dispatch"], **PLUMBING),
+            Box("profile", 835, 270, 145, 70, ["Profile", "gate"], **GUARDRAIL),
+            Box("pydantic", 570, 270, 145, 70, ["Pydantic", "validation"], **PLUMBING),
+            Box("guard", 305, 270, 145, 70, ["sqlguard", "pre-filter"], **GUARDRAIL),
+            Box("cost", 40, 270, 145, 70, ["Cost gate"], **GUARDRAIL),
+            Box("driver", 40, 437, 145, 76, ["Driver", "single", "statement"], **GUARDRAIL),
+            Box("readonly", 355, 435, 180, 80, ["Read-only", "transaction"], **GUARDRAIL),
+            Box("grants", 585, 435, 180, 80, ["Role grants", "and ownership"], **BOUNDARY),
+            Box("caps", 815, 435, 170, 80, ["Row and byte", "caps, error", "normalization"], **PLUMBING),
+            Box(LEGEND + "boundary", 40, 645, 350, 36, ["security boundary"], **BOUNDARY),
+            Box(LEGEND + "guardrail", 410, 645, 450, 36, ["guardrail: extra check only"], **GUARDRAIL),
+            Box(LEGEND + "plumbing", 40, 695, 350, 36, ["plumbing: no security role"], **PLUMBING),
+            Box(LEGEND + "external", 410, 695, 450, 36, ["outside the system"], **EXTERNAL),
         ],
-        regions=[Region(200, 420, 460, 120, "Postgres 17, 2 s timeout, one new connection per call")],
+        regions=[Region(335, 415, 450, 120, "Postgres 17, 2 s timeout, one new connection per call")],
         arrows=[
-            Arrow("startup", "stdio", via=[(300, 100)], label="before any request", at=(420, 97)),
-            Arrow("client", "stdio", label="JSON-RPC line", at=(120, 112)),
+            Arrow("startup", "stdio", via=[(377.5, 35)], label="before any request", at=(377.5, 82)),
+            Arrow("client", "stdio", label="request", start=(185, 130), end=(305, 130), at=(245, 117)),
+            Arrow("stdio", "client", label="response", start=(305, 160), end=(185, 160), at=(245, 174)),
             Arrow("stdio", "era"),
-            Arrow("era", "dispatch", label="_meta or initialize", at=(660, 112)),
-            Arrow("dispatch", "profile"),
-            Arrow("profile", "pydantic", label="visible tools", at=(800, 230)),
-            Arrow("pydantic", "guard"),
-            Arrow("guard", "cost", label="read-only keyword", at=(600, 252)),
-            Arrow("cost", "driver", label="under cost cap", at=(340, 252)),
-            Arrow("cost", "readonly", via=[(500, 370), (545, 370)], label="EXPLAIN", at=(610, 372)),
-            Arrow("driver", "readonly", via=[(300, 400), (545, 400)], label="one statement", at=(400, 385)),
+            Arrow("era", "dispatch", label="revision", at=(775, 131)),
+            Arrow("dispatch", "log", via=[(907.5, 35)], label="every call, including refused", at=(768, 20)),
+            Arrow("dispatch", "profile", label="tools/call"),
+            Arrow("profile", "pydantic", label="visible", at=(775, 291)),
+            Arrow("pydantic", "guard", label="valid args", at=(510, 291)),
+            Arrow("guard", "cost", label="read-only", at=(245, 291)),
+            Arrow("cost", "driver", label="under cap", start=(80, 340), end=(80, 437)),
+            Arrow("cost", "readonly", via=[(150, 385), (445, 385)], label="EXPLAIN", start=(150, 340), at=(300, 371)),
+            Arrow("driver", "readonly", label="one statement", at=(263, 461)),
             Arrow("readonly", "grants"),
             Arrow("grants", "caps"),
-            Arrow("caps", "client", label="rows or SQLSTATE", at=(112, 345)),
-            Arrow("pydantic", "log", label="every call", at=(900, 385)),
+            Arrow("caps", "stdio", via=[(900, 590), (15, 590), (15, 225), (377.5, 225)],
+                  label="rows or SQLSTATE", at=(560, 590)),
         ],
-        texts=[Text(20, 612, "Legend", bold=True)],
+        texts=[Text(40, 630, "Legend: security role", bold=True)],
     )
 
 

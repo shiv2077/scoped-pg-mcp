@@ -33,10 +33,34 @@ def test_box_labels_exist_in_code_or_docs():
     files = [*ROOT.glob("src/**/*.py"), ROOT / "README.md", ROOT / "DECISIONS.md", ROOT / "spec" / "NOTES.md"]
     corpus = " ".join(f.read_text().lower() for f in files)
     for box in make_diagram.build().boxes:
-        if box.id in ("k1", "k2", "k3"):  # the legend
+        if box.id.startswith(make_diagram.LEGEND):
             continue
         for word in " ".join(box.lines).lower().replace("(", " ").replace(")", " ").replace(",", " ").split():
-            assert word in corpus or word in ("=", "stmt", "normalizing", "optional"), f"{box.id}: {word}"
+            assert word in corpus or word in ("optional",), f"{box.id}: {word}"
+
+
+def test_every_style_is_in_the_legend():
+    styles = {True: set(), False: set()}
+    for b in make_diagram.build().boxes:
+        styles[b.id.startswith(make_diagram.LEGEND)].add((b.fill, b.dashed, b.external, b.stroke))
+    assert styles[True] == styles[False]
+
+
+def test_grants_are_the_only_boundary():
+    thick = [b.id for b in make_diagram.build().boxes if b.stroke > 2]
+    assert thick == ["grants", make_diagram.LEGEND + "boundary"]
+
+
+def test_labels_sit_on_their_arrows():
+    d = make_diagram.build()
+    far = {a.label: diagram.label_distance(d, a) for a in d.arrows if a.label}
+    assert {label: dist for label, dist in far.items() if dist > 18} == {}
+
+
+def test_arrows_do_not_share_an_arrowhead():
+    d = make_diagram.build()
+    heads = [diagram.path(d, a)[-1] for a in d.arrows]
+    assert len(set(heads)) == len(heads)
 
 
 def test_committed_chart_is_current():

@@ -7,6 +7,7 @@ they name. Output is byte-stable: fixed ids, no timestamps, no random seeds.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -45,6 +46,8 @@ class Arrow:
     label: str = ""
     at: tuple[float, float] | None = None   # label centre. Default: middle of the longest segment
     fs: float = 17
+    start: tuple[float, float] | None = None  # leave box a here instead of at the middle of a side
+    end: tuple[float, float] | None = None    # enter box b here
 
 
 @dataclass
@@ -102,7 +105,20 @@ def path(d: Diagram, a: Arrow) -> list[tuple[float, float]]:
     A, B = d.box(a.a), d.box(a.b)
     first = a.via[0] if a.via else (B.x + B.w / 2, B.y + B.h / 2)
     last = a.via[-1] if a.via else (A.x + A.w / 2, A.y + A.h / 2)
-    return [_edge(A, first), *a.via, _edge(B, last)]
+    return [a.start or _edge(A, first), *a.via, a.end or _edge(B, last)]
+
+
+def label_distance(d: Diagram, a: Arrow) -> float:
+    """Distance from an arrow's label centre to the nearest point of the arrow."""
+    px, py = label_point(d, a)
+    pts = path(d, a)
+
+    def to_segment(p: tuple[float, float], q: tuple[float, float]) -> float:
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        t = max(0.0, min(1.0, ((px - p[0]) * dx + (py - p[1]) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(px - p[0] - t * dx, py - p[1] - t * dy)
+
+    return min(to_segment(p, q) for p, q in zip(pts, pts[1:]))
 
 
 # ------------------------------------------------------------------ SVG
