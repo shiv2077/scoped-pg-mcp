@@ -165,8 +165,8 @@ That is why the timeout stays ([ADR-011](DECISIONS.md#adr-011-cost-gate)). The f
 | Refuse to start on privilege drift | Warn and continue | [009](DECISIONS.md#adr-009-fail-closed-privilege-audit-against-a-declared-manifest) |
 | Send each query as one prepared statement | Trust the pre-filter to catch stacked SQL | [010](DECISIONS.md#adr-010-single-statement-enforcement-at-the-driver) |
 | Cost gate plus timeout | Either one alone | [011](DECISIONS.md#adr-011-cost-gate) |
-| One connection per tool call | A shared connection with `DISCARD ALL` | [013](DECISIONS.md#adr-013-one-connection-per-tool-call) |
 | Fixed error messages by SQLSTATE | Pass server errors through | [012](DECISIONS.md#adr-012-error-normalization) |
+| One connection per tool call | A shared connection with `DISCARD ALL` | [013](DECISIONS.md#adr-013-one-connection-per-tool-call) |
 | Label stops by stage and mechanism | Label them by SQLSTATE | [017](DECISIONS.md#adr-017-layer-attribution-as-stage-plus-mechanism-not-sqlstate) |
 
 ## Using it

@@ -41,6 +41,12 @@ def test_code_lines_fit():
     assert [ln for block in CODE.findall(README) for ln in block.splitlines() if len(ln) > 100] == []
 
 
+def test_design_decisions_are_in_adr_order():
+    table = README.split("## Design decisions")[1].split("\n## ")[0]
+    adrs = re.findall(r"\[(\d{3})\]", table)
+    assert len(adrs) >= 8 and adrs == sorted(adrs)
+
+
 def test_style():
     assert "—" not in README
     text = re.sub(r"`[^`]*`|\]\([^)]*\)", "", PROSE)
