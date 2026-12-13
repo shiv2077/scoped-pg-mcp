@@ -277,6 +277,7 @@ Clients with a JSON configuration:
 - **stdio only, with one profile per process.** There is no authentication per request.
 - **One database, one version.** Everything was measured on Pagila and Postgres 17.
 - **Cost estimates can be wrong in both directions.** A cheap plan can be slow, and a useful query can be refused.
+- **Plan costs are reproducible only on the sample database.** Autovacuum is off there, and statistics are collected once at load. A live database will give different estimates, so tune the cost limits for each deployment.
 - **The audit covers the `public` schema.** Its view check matches text in the view definition, so it can flag a safe view or miss an indirect one.
 - **The row cap applies after the driver has read the result.** The cost gate and the timeout limit how large that result can get.
 
