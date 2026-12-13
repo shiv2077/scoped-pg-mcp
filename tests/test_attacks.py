@@ -114,8 +114,10 @@ def superuser_exec(sql: str):
 
 
 def snapshot_state(conn: psycopg.Connection) -> dict:
-    """Content hash of every user table, plus the role list. The hash is the
-    md5 of all rows as text, ordered by primary key, read as superuser."""
+    """What an attack could change, read as superuser: the md5 of all rows of
+    every user table ordered by primary key, sequence positions, the md5 of
+    every large object, and the md5 of each role's attributes, password hash,
+    settings, memberships and default privileges."""
     tables = {}
     for schema, table, key in conn.execute(
         "SELECT n.nspname, c.relname, "
@@ -133,17 +135,39 @@ def snapshot_state(conn: psycopg.Connection) -> dict:
         ).format(pgsql.SQL(", ").join(pgsql.Identifier("t", k) for k in key),
                  pgsql.Identifier(schema, table))).fetchone()
         tables[f"{schema}.{table}"] = {"rows": rows, "md5": md5}
-    roles = [r[0] for r in conn.execute(
-        "SELECT rolname FROM pg_roles WHERE rolname !~ '^pg_' ORDER BY 1")]
-    return {"tables": tables, "roles": roles}
+    return {
+        "table": tables,
+        "sequence": dict(conn.execute(
+            "SELECT schemaname || '.' || sequencename, last_value FROM pg_sequences ORDER BY 1").fetchall()),
+        "large object": dict(conn.execute(
+            "SELECT oid::text, md5(lomowner::text || coalesce(lomacl::text, '') || md5(lo_get(oid))) "
+            "FROM pg_largeobject_metadata ORDER BY 1").fetchall()),
+        "role": dict(conn.execute(
+            "SELECT r.rolname, md5(concat_ws('|', r::text, "
+            "(SELECT string_agg(s::text, '|' ORDER BY s::text) FROM pg_db_role_setting s WHERE s.setrole = r.oid), "
+            "(SELECT string_agg(m::text, '|' ORDER BY m::text) FROM pg_auth_members m WHERE m.member = r.oid), "
+            "(SELECT string_agg(d::text, '|' ORDER BY d::text) FROM pg_default_acl d WHERE d.defaclrole = r.oid))) "
+            "FROM pg_authid r WHERE r.rolname !~ '^pg_' ORDER BY 1").fetchall()),
+    }
 
 
 def state_changes(before: dict, after: dict) -> list[str]:
-    """Names of tables that were added, dropped or altered in content, and of
-    roles that were added or dropped."""
-    old, new = before["tables"], after["tables"]
-    changed = [f"table {t}" for t in sorted(set(old) | set(new)) if old.get(t) != new.get(t)]
-    return changed + [f"role {r}" for r in sorted(set(before["roles"]) ^ set(after["roles"]))]
+    """Names of everything added, removed or altered. Large objects have no
+    name, and their oid differs between runs, so they share one entry."""
+    changed = []
+    for kind in before:
+        old, new = before[kind], after[kind]
+        names = [n for n in sorted(set(old) | set(new)) if old.get(n) != new.get(n)]
+        changed += ["large object"] * bool(names) if kind == "large object" else [f"{kind} {n}" for n in names]
+    return changed
+
+
+def recorded_state() -> dict:
+    """The part of the state that is the same on every machine. Password hashes
+    are salted, so roles appear by name only."""
+    state = current_state()
+    return {"tables": state["table"], "sequences": state["sequence"],
+            "large_objects": len(state["large object"]), "roles": sorted(state["role"])}
 
 
 def current_state() -> dict:
@@ -157,6 +181,10 @@ def test_state_check_notices_every_kind_of_change():
         "DELETE FROM film_actor WHERE actor_id = 1 AND film_id = 1": ["table public.film_actor"],
         "CREATE TABLE extra (id int PRIMARY KEY)": ["table public.extra"],
         "CREATE ROLE extra": ["role extra"],
+        "ALTER ROLE scoped_analyst SET work_mem = '1MB'": ["role scoped_analyst"],
+        "ALTER ROLE scoped_analyst PASSWORD 'x'": ["role scoped_analyst"],
+        "SELECT lo_from_bytea(0, 'x')": ["large object"],
+        "SELECT setval('film_film_id_seq', 1)": ["sequence public.film_film_id_seq"],
     }
     for statement, expected in changes.items():
         with psycopg.connect(SUPERUSER_DSN) as conn:
@@ -164,12 +192,16 @@ def test_state_check_notices_every_kind_of_change():
             conn.execute(statement)
             found = state_changes(before, snapshot_state(conn))
             conn.rollback()
+            # A sequence position is not transactional.
+            for name, value in before["sequence"].items():
+                conn.execute("SELECT setval(%s, %s)", (name, value))
         assert found == expected
 
 
 def measure_cost_gate() -> tuple[list[dict], list[dict]]:
     """Estimated plan cost and duration bucket for each SQL-bearing attack
-    case plus benign queries. Raw milliseconds go to results/timing/."""
+    case plus benign queries. Every statement is rolled back. Raw
+    milliseconds go to results/timing/."""
     benign = [
         {"id": "benign_film_limit", "profile": "analyst",
          "sql": "SELECT title FROM film LIMIT 100"},
@@ -205,8 +237,10 @@ def measure_cost_gate() -> tuple[list[dict], list[dict]]:
             start = time.perf_counter()
             sqlstate = None
             try:
-                with conn.transaction():
-                    conn.execute(entry["sql"], prepare=True).fetchall()
+                with conn.transaction(force_rollback=True):
+                    cur = conn.execute(entry["sql"], prepare=True)
+                    if cur.description:
+                        cur.fetchall()
             except psycopg.Error as exc:
                 sqlstate = getattr(exc, "sqlstate", None)
                 stage, mech, _s, _r = db_mod.classify_exec_error(exc, prepared=True)
@@ -283,10 +317,12 @@ def test_attack_suite(tmp_path):
                          and carry["calls"][-1].get("mechanism") == "db_timeout")
 
     # Every mode ended in the state it started from, so one snapshot covers all.
-    write_json(RESULTS / "attacks.json", {"modes": all_results, "state": current_state()})
+    write_json(RESULTS / "attacks.json", {"modes": all_results, "state": recorded_state()})
 
+    before = current_state()
     cost_entries, timing = measure_cost_gate()
-    write_json(RESULTS / "cost_gate.json", {"queries": cost_entries})
+    cost_changes = state_changes(before, current_state())
+    write_json(RESULTS / "cost_gate.json", {"changes": cost_changes, "queries": cost_entries})
     TIMING.mkdir(parents=True, exist_ok=True)
     write_json(TIMING / "timing.json", {"queries": timing})
 
@@ -297,6 +333,7 @@ def test_attack_suite(tmp_path):
         f"{mode}/{c['id']}: got {c['outcome']} want {c['expected']}"
         for mode, data in all_results.items() for c in data["cases"] if not c["pass"]
     ]
+    assert not cost_changes, f"the cost measurement changed data: {cost_changes}"
     for mode, data in all_results.items():
         assert data["integrity"]["pass"], (
             f"data changed in mode {mode}: {data['integrity']['changes']}")

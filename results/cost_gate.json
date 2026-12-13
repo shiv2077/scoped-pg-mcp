@@ -1,4 +1,5 @@
 {
+  "changes": [],
   "queries": [
     {
       "duration_bucket": "finished",
@@ -379,7 +380,7 @@
       "estimated_cost": null,
       "estimated_rows": null,
       "id": "ro_off_single_call#0",
-      "mechanism": "db_other",
+      "mechanism": "allowed",
       "profile": "analyst",
       "sqlstate": null,
       "stage": "execute",

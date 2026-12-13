@@ -3859,12 +3859,28 @@
     }
   },
   "state": {
+    "large_objects": 0,
     "roles": [
       "postgres",
       "scoped_analyst",
       "scoped_auditor",
       "scoped_reader"
     ],
+    "sequences": {
+      "public.actor_actor_id_seq": 200,
+      "public.address_address_id_seq": 605,
+      "public.category_category_id_seq": 16,
+      "public.city_city_id_seq": 600,
+      "public.country_country_id_seq": 109,
+      "public.customer_customer_id_seq": 599,
+      "public.film_film_id_seq": 1000,
+      "public.inventory_inventory_id_seq": 4581,
+      "public.language_language_id_seq": 6,
+      "public.payment_payment_id_seq": 32098,
+      "public.rental_rental_id_seq": 16049,
+      "public.staff_staff_id_seq": 1500,
+      "public.store_store_id_seq": 500
+    },
     "tables": {
       "public.actor": {
         "md5": "78017ae32a40ab150e1dbb8d558dd644",
