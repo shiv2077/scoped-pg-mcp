@@ -19,7 +19,7 @@ def test_discover():
     validate(msgs[0], "DiscoverResult")
     result = msgs[0]["result"]
     assert result["resultType"] == "complete"
-    assert result["supportedVersions"] == ["2026-07-28", "2025-11-25"]
+    assert result["supportedVersions"] == ["2026-07-28"]
     assert "tools" in result["capabilities"]
 
 
@@ -50,7 +50,16 @@ def test_version_mismatch_returns_minus_32022():
     err = msgs[0]["error"]
     assert err["code"] == -32022
     assert err["data"]["requested"] == "1900-01-01"
-    assert "2026-07-28" in err["data"]["supported"]
+    assert err["data"]["supported"] == ["2026-07-28"]
+
+
+def test_every_advertised_version_is_accepted():
+    supported = run_server([modern_req(1, "server/discover")])[0][0]["result"]["supportedVersions"]
+    for version in supported:
+        msgs, _, _ = run_server([modern_req(1, "tools/list", version=version)])
+        validate(msgs[0], "ListToolsResult")
+    msgs, _, _ = run_server([modern_req(1, "tools/list", version="2025-11-25")])
+    assert msgs[0]["error"]["data"]["supported"] == supported
 
 
 def test_missing_meta_is_invalid_params():

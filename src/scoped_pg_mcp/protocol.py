@@ -25,7 +25,9 @@ from .jsonrpc import (
 
 MODERN_VERSION = "2026-07-28"
 LEGACY_VERSION = "2025-11-25"
-SUPPORTED_VERSIONS = [MODERN_VERSION, LEGACY_VERSION]
+# Versions accepted in _meta. The legacy version is reached through initialize
+# only, so offering it here would send a client into a retry that fails.
+SUPPORTED_VERSIONS = [MODERN_VERSION]
 
 META_PROTOCOL_VERSION = "io.modelcontextprotocol/protocolVersion"
 META_CLIENT_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities"

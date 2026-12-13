@@ -33,7 +33,7 @@ def test_modern_discover():
             "io.modelcontextprotocol/clientCapabilities": {},
         }},
     }))
-    assert msg["result"]["supportedVersions"] == ["2026-07-28", "2025-11-25"]
+    assert msg["result"]["supportedVersions"] == ["2026-07-28"]
     assert msg["result"]["resultType"] == "complete"
 
 
