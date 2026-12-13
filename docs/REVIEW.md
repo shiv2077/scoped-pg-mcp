@@ -22,13 +22,13 @@ Severity is a judgement. "Documented limitation" means that the weakness is stil
 | `12.13` comments | Low | Four attack comments described old behaviour | fixed | `c0e7778` | [attacks.json](../attacks/attacks.json) |
 | `12.13` number test | Low | The documentation number test accepts a small number used for the wrong thing | won't fix | none | Result blocks are generated. The test is a safety net for the remaining text |
 | `13.1` | Low | No connection timeout | fixed | `ce8ece5` | `test_silent_database_host_gives_up` |
-| `13.2` | Medium | The audit is a snapshot taken at startup | documented limitation | the commit that added this file | [Known limitations](../README.md#known-limitations) |
-| `13.3` | Low | One request at a time, and no cancellation | documented limitation | the commit that added this file | [Known limitations](../README.md#known-limitations) |
+| `13.2` | Medium | The audit is a snapshot taken at startup | documented limitation | `6db720d` | [Known limitations](../README.md#known-limitations) |
+| `13.3` | Low | One request at a time, and no cancellation | documented limitation | `6db720d` | [Known limitations](../README.md#known-limitations) |
 | `13.4` | Low | The cost gate and the query each have their own timeout, so a call can take twice the limit | won't fix | none | The total stays bounded |
-| `13.5` | Medium | TLS depends on the DSN | documented limitation | the commit that added this file | [Known limitations](../README.md#known-limitations) |
+| `13.5` | Medium | TLS depends on the DSN | documented limitation | `6db720d` | [Known limitations](../README.md#known-limitations) |
 | `13.6` | Low | Planner estimates may reveal something about hidden columns | open, not tested | none | none |
 | `13.7` | Medium | Returned data can contain prompt injection | won't fix | none | The server limits what an injected agent can do, not what it reads |
-| `13.8` | Low | Multi-statement errors are recognised by an English message | documented limitation | the commit that added this file | [Known limitations](../README.md#known-limitations) |
+| `13.8` | Low | Multi-statement errors are recognised by an English message | documented limitation | `6db720d` | [Known limitations](../README.md#known-limitations) |
 | `13.9` | Low | Runtime dependencies have lower bounds only, and CI actions are pinned by tag | open | none | none |
 | `N1` | Medium | The cost measurement ran attacks outside the data check. A write that returns rows was committed | fixed | `941dc14` | `changes` in [cost_gate.json](../results/cost_gate.json) |
 | `N2` | Medium | An internal error was counted as a hidden tool | fixed | `93e6734` | `test_only_an_unknown_tool_counts_as_hidden` |
