@@ -12,6 +12,22 @@ Every case is in [RESULTS.md](RESULTS.md), and every decision with its rejected 
 
 ![Request path, with role grants as the security boundary](docs/system_design.svg)
 
+## How it works
+
+1. The MCP client starts the server and sends one JSON-RPC message per line over stdio.
+2. Era detection looks at each request. Metadata with a protocol version means modern, and `initialize` switches the process to legacy.
+3. Dispatch routes the method. Each tool call is recorded in the optional audit log, including refused ones.
+4. The profile gate refuses tools that the profile does not list.
+5. Pydantic validates the arguments.
+6. The sqlguard pre-filter rejects empty, stacked and non-read-only statements.
+7. The cost gate runs `EXPLAIN` and refuses plans over the profile's limit.
+8. The driver sends the query as a single prepared statement on a new connection.
+9. Postgres opens a read-only transaction, which is a guardrail.
+10. Role grants and ownership decide what the query may touch. This is the boundary.
+11. Rows and bytes are capped, errors are normalized, and the response returns through stdio.
+
+Before any of this, the startup privilege audit compares the role with its manifest and exits with code 3 on drift.
+
 ## Threat model
 
 | Item | Assumption | What it drives |

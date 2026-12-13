@@ -7,8 +7,9 @@ from conftest import ROOT
 README = (ROOT / "README.md").read_text()
 CODE = re.compile(r"```.*?```", re.S)
 PROSE = CODE.sub("", README)
-SECTIONS = ["Threat model", "Measured results", "How the numbers were made", "Design decisions", "Using it",
-            "Operations", "Known limitations", "Roadmap", "Repository layout", "Licences and related work"]
+SECTIONS = ["How it works", "Threat model", "Measured results",
+            "How the numbers were made", "Design decisions", "Using it", "Operations",
+            "Known limitations", "Roadmap", "Repository layout", "Licences and related work"]
 
 
 def slugs(text: str) -> set[str]:
