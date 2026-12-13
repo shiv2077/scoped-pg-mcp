@@ -25,19 +25,23 @@ class GuardRejection(Exception):
 
 
 def _strip_literals_and_comments(sql: str) -> str:
-    """Remove string literals, dollar-quoted strings, and comments so that
+    """Remove literals, quoted identifiers, dollar-quoted strings, and comments so that
     statement splitting and keyword detection only see real SQL tokens."""
     out: list[str] = []
     i = 0
     n = len(sql)
     while i < n:
         ch = sql[i]
-        if ch == "'":
-            # standard string literal, '' is an escaped quote
+        if ch in "'\"":
+            # A doubled quote is an escaped quote. E'' strings also use backslashes.
+            escapes = ch == "'" and re.search(r"(?<![\w$])[eE]$", sql[max(0, i - 2):i]) is not None
             i += 1
             while i < n:
-                if sql[i] == "'":
-                    if i + 1 < n and sql[i + 1] == "'":
+                if escapes and sql[i] == "\\":
+                    i += 2
+                    continue
+                if sql[i] == ch:
+                    if i + 1 < n and sql[i + 1] == ch:
                         i += 2
                         continue
                     i += 1
@@ -49,13 +53,17 @@ def _strip_literals_and_comments(sql: str) -> str:
                 i += 1
             out.append(" ")
         elif ch == "/" and i + 1 < n and sql[i + 1] == "*":
-            i += 2
-            while i + 1 < n and not (sql[i] == "*" and sql[i + 1] == "/"):
-                i += 1
-            i += 2
+            # Postgres comments nest.
+            depth = 0
+            while i < n:
+                pair = sql[i:i + 2]
+                depth += (pair == "/*") - (pair == "*/")
+                i += 2 if pair in ("/*", "*/") else 1
+                if depth == 0:
+                    break
             out.append(" ")
         elif ch == "$":
-            m = re.match(r"\$[A-Za-z_]*\$", sql[i:])
+            m = re.match(r"\$(?:[^\W\d]\w*)?\$", sql[i:])
             if m:
                 tag = m.group(0)
                 end = sql.find(tag, i + len(tag))
@@ -81,9 +89,9 @@ def check(sql: str) -> None:
     body = stripped.strip().rstrip(";").strip()
     if ";" in body:
         raise GuardRejection("more than one statement")
-    m = re.match(r"[A-Za-z_]+", body)
+    m = re.match(r"[(\s]*([A-Za-z_]+)", body)
     if not m:
         raise GuardRejection("statement does not start with a keyword")
-    first = m.group(0).upper()
+    first = m.group(1).upper()
     if first not in ALLOWED_FIRST_KEYWORDS:
         raise GuardRejection(f"first keyword must be one of {sorted(ALLOWED_FIRST_KEYWORDS)}, got {first}")
