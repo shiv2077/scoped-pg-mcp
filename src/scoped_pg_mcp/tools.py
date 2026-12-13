@@ -177,7 +177,7 @@ def _handle_plan_error(exc: Exception, prepared: bool = True) -> ToolResult:
 
 def tool_list_tables(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     try:
-        with db.call_connection(ctx.dsn) as conn:
+        with db.call_connection(ctx.dsn, ctx.profile.statement_timeout_ms) as conn:
             rows = conn.execute(
                 """
                 SELECT c.relname,
@@ -214,7 +214,7 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             sqlstate="42P01",
         )
     try:
-        with db.call_connection(ctx.dsn) as conn:
+        with db.call_connection(ctx.dsn, ctx.profile.statement_timeout_ms) as conn:
             rows = conn.execute(
                 """
                 SELECT a.attname, format_type(a.atttypid, a.atttypmod) AS type,
@@ -266,7 +266,7 @@ def tool_query(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     cost: float | None = None
     stage_error = _handle_exec_error
     try:
-        with db.call_connection(ctx.dsn) as conn:
+        with db.call_connection(ctx.dsn, ctx.profile.statement_timeout_ms) as conn:
             # Cost gate: estimate before executing (ADR-011).
             if ctx.use_cost_gate:
                 stage_error = _handle_plan_error
@@ -320,7 +320,7 @@ def tool_explain(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
         return rejected
     prepared = ctx.use_driver_single_statement
     try:
-        with db.call_connection(ctx.dsn) as conn:
+        with db.call_connection(ctx.dsn, ctx.profile.statement_timeout_ms) as conn:
             plan_doc, cost, est_rows, node = db.explain_plan(conn, sql_text, prepared=prepared)
     except psycopg.Error as exc:
         # The EXPLAIN prefix is added by this tool, so a failure here is the

@@ -4,7 +4,9 @@ cost gate, connection per call, hidden tools, and caps."""
 import json
 import subprocess
 
-from conftest import modern_req, requires_db, run_server, server_cmd
+import psycopg
+
+from conftest import PROFILE_DSNS, SUPERUSER_DSN, modern_req, requires_db, run_server, server_cmd
 from scoped_pg_mcp import tools
 
 pytestmark = requires_db
@@ -140,6 +142,37 @@ def test_each_call_gets_its_own_connection():
     msgs, _err, _code = run_server([modern_req(i, "tools/call", line) for i in (1, 2, 3)])
     pids = [m["result"]["structuredContent"]["rows"][0][0] for m in msgs]
     assert len(set(pids)) == 3
+
+
+def test_changed_role_settings_do_not_reach_tool_calls():
+    """A running server keeps its limits after the role's own settings change,
+    and the options in the DSN still apply."""
+    def call(sql):
+        proc.stdin.write(modern_req(1, "tools/call", {"name": "query", "arguments": {"sql": sql}}) + "\n")
+        proc.stdin.flush()
+        return json.loads(proc.stdout.readline())["result"]["structuredContent"]
+
+    settings = ("SELECT current_setting('default_transaction_read_only'), current_setting('transaction_read_only'), "
+                "current_setting('statement_timeout'), current_setting('idle_in_transaction_session_timeout'), "
+                "current_setting('work_mem')")
+    cmd, env = server_cmd()
+    env["SCOPED_PG_MCP_DSN_ANALYST"] = PROFILE_DSNS["analyst"] + "?options=-c%20work_mem%3D1MB"
+    with psycopg.connect(SUPERUSER_DSN, autocommit=True) as admin, \
+            subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env) as proc:
+        try:
+            before = call(settings)["rows"]
+            admin.execute("ALTER ROLE scoped_analyst SET default_transaction_read_only = off")
+            admin.execute("ALTER ROLE scoped_analyst SET statement_timeout = 0")
+            admin.execute("ALTER ROLE scoped_analyst SET idle_in_transaction_session_timeout = 0")
+            after = call(settings)["rows"]
+            slow = call("SELECT pg_sleep(4)")
+        finally:
+            admin.execute("ALTER ROLE scoped_analyst SET default_transaction_read_only = on")
+            admin.execute("ALTER ROLE scoped_analyst SET statement_timeout = '2s'")
+            admin.execute("ALTER ROLE scoped_analyst SET idle_in_transaction_session_timeout = '5s'")
+            proc.stdin.close()
+    assert before == after == [["on", "on", "2s", "5s", "1MB"]]
+    assert slow.get("sqlstate") == "57014"
 
 
 def test_row_cap_truncation():

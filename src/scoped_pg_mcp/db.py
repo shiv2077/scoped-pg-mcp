@@ -15,11 +15,13 @@ from functools import partial
 from typing import Any
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.types.json import set_json_loads
 
 from .profiles import Profile
 
 CONNECT_TIMEOUT_S = 5
+IDLE_IN_TRANSACTION_TIMEOUT_MS = 5000
 
 # Functions in pg_catalog that reach beyond the caller's own session. Postgres
 # lets PUBLIC execute them, and db/roles.sql revokes that from the same list.
@@ -290,10 +292,17 @@ class QueryOutcome:
 
 
 @contextmanager
-def call_connection(dsn: str) -> Iterator[psycopg.Connection]:
+def call_connection(dsn: str, statement_timeout_ms: int) -> Iterator[psycopg.Connection]:
     """A fresh connection for one tool call, closed afterwards. Nothing a
-    call sets on its session can reach the next call (ADR-013)."""
-    conn = psycopg.connect(dsn, connect_timeout=CONNECT_TIMEOUT_S)
+    call sets on its session can reach the next call (ADR-013).
+
+    Startup options override the role's own settings, which the role can
+    change (ADR-020). The last option wins, so options in the DSN come first.
+    The audit does not use this, because it has to see the role's settings."""
+    options = (f"{conninfo_to_dict(dsn).get('options') or ''} -c default_transaction_read_only=on "
+               f"-c statement_timeout={statement_timeout_ms} "
+               f"-c idle_in_transaction_session_timeout={IDLE_IN_TRANSACTION_TIMEOUT_MS}")
+    conn = psycopg.connect(dsn, connect_timeout=CONNECT_TIMEOUT_S, options=options)
     try:
         yield conn
     finally:
