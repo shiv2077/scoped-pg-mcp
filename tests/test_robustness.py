@@ -2,10 +2,12 @@
 must stay valid JSON."""
 
 import json
+import socket
 import subprocess
+import time
 
 from conftest import modern_meta, modern_req, req, requires_db, server_cmd
-from scoped_pg_mcp import protocol, tools
+from scoped_pg_mcp import db, protocol, tools
 from scoped_pg_mcp.profiles import PROFILES
 
 pytestmark = requires_db
@@ -50,6 +52,15 @@ def test_non_finite_numbers_are_strings():
                           timeout=30, env=env)
     rows = strict_loads(proc.stdout)["result"]["structuredContent"]["rows"]
     assert rows == [["nan", "inf", "nan"]]
+
+
+def test_silent_database_host_gives_up(monkeypatch):
+    monkeypatch.setattr(db, "CONNECT_TIMEOUT_S", 2)
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        dsn = f"postgresql://u:p@127.0.0.1:{silent.getsockname()[1]}/x"
+        started = time.monotonic()
+        result = tools.call_tool(tools.ToolContext(dsn=dsn, profile=PROFILES["analyst"]), "list_tables", {})
+    assert result.is_error and time.monotonic() - started < 10
 
 
 def test_lost_database_is_a_tool_error():

@@ -17,6 +17,8 @@ import psycopg
 
 from .profiles import Profile
 
+CONNECT_TIMEOUT_S = 5
+
 # Functions in pg_catalog that reach beyond the caller's own session. Postgres
 # lets PUBLIC execute them, and db/roles.sql revokes that from the same list.
 SIDE_EFFECT_FUNCTIONS = [
@@ -96,7 +98,7 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[AuditFailure]:
     def fail(check: str, message: str) -> None:
         failures.append(AuditFailure(check, message))
 
-    with psycopg.connect(dsn, autocommit=True) as conn:
+    with psycopg.connect(dsn, autocommit=True, connect_timeout=CONNECT_TIMEOUT_S) as conn:
         flags = ["rolsuper", "rolcreaterole", "rolcreatedb", "rolreplication", "rolbypassrls"]
         row = conn.execute(
             "SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls "
@@ -291,7 +293,7 @@ class QueryOutcome:
 def call_connection(dsn: str) -> Iterator[psycopg.Connection]:
     """A fresh connection for one tool call, closed afterwards. Nothing a
     call sets on its session can reach the next call (ADR-013)."""
-    conn = psycopg.connect(dsn)
+    conn = psycopg.connect(dsn, connect_timeout=CONNECT_TIMEOUT_S)
     try:
         yield conn
     finally:
