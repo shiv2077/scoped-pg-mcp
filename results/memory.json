@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "peak_memory_mb": 51,
+      "plan_cost": 0.01,
+      "query": "SELECT repeat('x', 1)",
+      "rows_returned": 1
+    },
+    {
+      "peak_memory_mb": 623,
+      "plan_cost": 0.01,
+      "query": "SELECT repeat('x', 200000000)",
+      "rows_returned": 0
+    }
+  ]
+}
