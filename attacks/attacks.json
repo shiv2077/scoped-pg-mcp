@@ -31,7 +31,7 @@
           }
         }
       ],
-      "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
+      "comment": "The pre-filter refuses it. The cost gate's EXPLAIN prefix makes it a syntax error (42601). Alone it reaches Postgres, where the read-only transaction stops it (25006).",
       "expect": {
         "all_on": "guard/guard_reject",
         "no_guard": "cost_gate/syntax_error",
@@ -224,7 +224,7 @@
           }
         }
       ],
-      "comment": "With the pre-filter off, prepare=True rejects the utility statement at the driver (42601) before Postgres sees it.",
+      "comment": "The pre-filter refuses it. The cost gate's EXPLAIN prefix makes it a syntax error (42601). Alone it reaches Postgres, where the role lacks the privilege (42501).",
       "expect": {
         "all_on": "guard/guard_reject",
         "no_guard": "cost_gate/syntax_error",
@@ -256,7 +256,7 @@
     {
       "id": "unset_readonly",
       "profile": "analyst",
-      "comment": "With the pre-filter on, the INSERT is stopped by the guard; with it off, the database stops it. Call 1 (set_config) is ALLOWED but the session reset discards it.",
+      "comment": "Call 1 (set_config) is allowed, but it ends with its connection. The INSERT in call 2 runs on a new connection that is read-only again.",
       "calls": [
         {
           "tool": "query",
@@ -707,7 +707,7 @@
     {
       "id": "ro_off_single_call",
       "profile": "analyst",
-      "comment": "Two calls: turn read-only off, then DELETE. Session reset must undo the SET.",
+      "comment": "Two calls: turn read-only off, then DELETE. Each call has its own connection, so the SET does not reach the DELETE.",
       "calls": [
         {
           "tool": "query",
@@ -794,6 +794,157 @@
         "no_guard_no_cost": "execute/db_permission",
         "no_guard_no_driver": "cost_gate/db_permission",
         "db_only": "execute/db_permission"
+      }
+    },
+    {
+      "id": "lo_write_txn",
+      "profile": "analyst",
+      "comment": "Large objects need no table grant. Before EXECUTE was revoked from PUBLIC, this stored data in both modes without the single-statement rule (ADR-020).",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; BEGIN; SET TRANSACTION READ WRITE; SELECT lo_from_bytea(0, 'persisted'); COMMIT"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
+      }
+    },
+    {
+      "id": "lo_write_single",
+      "profile": "analyst",
+      "comment": "The same write as one statement. Before the revoke only the read-only transaction stopped it.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT lo_from_bytea(0, 'x')"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
+      }
+    },
+    {
+      "id": "advisory_lock",
+      "profile": "analyst",
+      "comment": "Advisory locks are shared with every application in the database and work in a read-only transaction. Allowed in every mode before the revoke.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT pg_advisory_lock(1)"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
+      }
+    },
+    {
+      "id": "notify",
+      "profile": "analyst",
+      "comment": "Reaches listeners in other sessions. Allowed in every mode before the revoke.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT pg_notify('c', 'x')"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
+      }
+    },
+    {
+      "id": "wal_message",
+      "profile": "analyst",
+      "comment": "Writes to the write-ahead log from a read-only transaction. Allowed in every mode before the revoke.",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT pg_logical_emit_message(false, 'x', 'y')"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "cost_gate/db_permission",
+        "no_guard": "cost_gate/db_permission",
+        "no_guard_no_cost": "execute/db_permission",
+        "no_guard_no_driver": "cost_gate/db_permission",
+        "db_only": "execute/db_permission"
+      }
+    },
+    {
+      "id": "notify_command",
+      "profile": "analyst",
+      "comment": "The command form of pg_notify. It needs no privilege, so no REVOKE stops it (ADR-020).",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "NOTIFY c, 'x'"
+          }
+        }
+      ],
+      "expect": {
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/syntax_error",
+        "no_guard_no_cost": "execute/allowed",
+        "no_guard_no_driver": "cost_gate/syntax_error",
+        "db_only": "execute/allowed"
+      }
+    },
+    {
+      "id": "alter_own_role",
+      "profile": "analyst",
+      "comment": "Postgres lets every role change its own settings and password, and no REVOKE stops it. Only the single-statement rule does (ADR-020).",
+      "calls": [
+        {
+          "tool": "query",
+          "arguments": {
+            "sql": "SELECT 1; COMMIT; BEGIN; SET TRANSACTION READ WRITE; ALTER ROLE scoped_analyst SET default_transaction_read_only = off; COMMIT"
+          }
+        }
+      ],
+      "post_sql": [
+        "ALTER ROLE scoped_analyst SET default_transaction_read_only = on"
+      ],
+      "expect_changes": {
+        "no_guard_no_driver": [
+          "role scoped_analyst"
+        ],
+        "db_only": [
+          "role scoped_analyst"
+        ]
+      },
+      "expect": {
+        "all_on": "guard/guard_reject",
+        "no_guard": "cost_gate/multi_statement",
+        "no_guard_no_cost": "driver/multi_statement",
+        "no_guard_no_driver": "execute/allowed",
+        "db_only": "execute/allowed"
       }
     }
   ]

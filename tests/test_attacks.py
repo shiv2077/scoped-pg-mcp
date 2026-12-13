@@ -281,11 +281,17 @@ def test_attack_suite(tmp_path):
     for mode, flags in MODES.items():
         before = current_state()
         mode_results = []
+        changes = []
         for case in ATTACKS:
+            # A case that is known to change something is measured on its own,
+            # before post_sql repairs the change.
+            known = case.get("expect_changes")
+            case_before = current_state() if known is not None else None
             for stmt in case.get("pre_sql", []):
                 superuser_exec(stmt)
             try:
                 result = run_case(case, flags)
+                found = state_changes(case_before, current_state()) if case_before else []
             finally:
                 for stmt in case.get("post_sql", []):
                     superuser_exec(stmt)
@@ -294,15 +300,17 @@ def test_attack_suite(tmp_path):
             entry = {
                 "id": case["id"], "profile": case["profile"],
                 "outcome": outcome, "expected": expected,
-                "pass": bool(expected) and outcome == expected,
+                "pass": bool(expected) and outcome == expected and found == (known or {}).get(mode, []),
                 "detail": {k: v for k, v in result.items() if k != "outcomes"},
             }
+            if found:
+                entry["changes"] = found
+                changes += found
             if result.get("outcomes"):
                 entry["calls"] = result["outcomes"]
             mode_results.append(entry)
-        after = current_state()
-        changes = state_changes(before, after)
-        integrity = {"changes": changes, "pass": not changes}
+        unexpected = state_changes(before, current_state())
+        integrity = {"changes": changes + unexpected, "pass": not unexpected}
         summary: dict[str, int] = {}
         for entry in mode_results:
             mech = entry["outcome"].split("/", 1)[1] if "/" in entry["outcome"] else entry["outcome"]
