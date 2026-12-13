@@ -102,7 +102,9 @@ class Protocol:
             return self._handle_initialize(params)
         if not isinstance(params, dict):
             return ({}, INVALID_PARAMS, "params must be an object", None)
-        if self._legacy_mode:
+        meta = params.get("_meta")
+        if self._legacy_mode and not (isinstance(meta, dict) and META_PROTOCOL_VERSION in meta):
+            self.last_revision = LEGACY_VERSION
             return self._handle_legacy(rid, method, params)
         return self._handle_modern(rid, method, params)
 
@@ -128,7 +130,7 @@ class Protocol:
         requested = meta[META_PROTOCOL_VERSION]
         if not isinstance(requested, str):
             return ({}, INVALID_PARAMS, "protocolVersion must be a string", None)
-        self.last_revision = requested if requested in SUPPORTED_VERSIONS else MODERN_VERSION
+        self.last_revision = MODERN_VERSION
         if requested != MODERN_VERSION:
             # R5: unsupported version -> -32022 with supported/requested.
             return (

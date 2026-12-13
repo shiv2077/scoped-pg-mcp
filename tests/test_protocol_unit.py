@@ -70,6 +70,18 @@ def test_legacy_initialize_selects_legacy():
     assert "resultType" not in msg2["result"]
 
 
+def test_both_eras_after_initialize():
+    p = make_proto()
+    call(p, json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}))
+    meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {}}
+    for modern in (True, False, True):
+        params = {"_meta": meta if modern else {"progressToken": 1}}
+        msg = call(p, json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": params}))
+        assert ("resultType" in msg["result"]) is modern
+        assert p.last_revision == ("2026-07-28" if modern else "2025-11-25")
+
+
 def test_notification_no_response():
     p = make_proto()
     assert p.handle_line(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"})) is None
