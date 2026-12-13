@@ -60,8 +60,9 @@ def validate_envelope(msg: Any) -> dict[str, Any]:
         raise InvalidRequest("request must have a string method")
     if "id" in msg:
         rid = msg["id"]
-        if not (rid is None or isinstance(rid, (str, int))):
-            raise InvalidRequest("id must be string, number, or null")
+        # MCP allows no null and no fraction here, and True is an int in Python.
+        if isinstance(rid, bool) or not isinstance(rid, (str, int)):
+            raise InvalidRequest("id must be a string or an integer")
     return msg
 
 

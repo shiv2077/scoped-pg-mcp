@@ -30,6 +30,12 @@ def test_envelope_requires_method():
         jsonrpc.validate_envelope({"jsonrpc": "2.0", "id": 1})
 
 
+@pytest.mark.parametrize("rid", [True, False, None, 1.5, [1]])
+def test_envelope_rejects_other_id_types(rid):
+    with pytest.raises(jsonrpc.InvalidRequest, match="string or an integer"):
+        jsonrpc.validate_envelope({"jsonrpc": "2.0", "method": "ping", "id": rid})
+
+
 def test_notification_has_no_id():
     assert jsonrpc.is_notification({"jsonrpc": "2.0", "method": "notifications/initialized"})
     assert not jsonrpc.is_notification({"jsonrpc": "2.0", "method": "ping", "id": 1})
