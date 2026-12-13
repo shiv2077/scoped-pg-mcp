@@ -73,8 +73,12 @@ GRANT SELECT ON film, actor, film_actor, category, film_category, language,
 GRANT SELECT (customer_id, store_id, first_name, active, create_date) ON customer TO scoped_analyst;
 
 -- auditor: full SELECT on every table except staff, which is column-level
--- without password and picture.
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO scoped_auditor;
-REVOKE SELECT ON staff FROM scoped_auditor;
+-- without password and picture. The tables are named, because ALL TABLES also
+-- covers views, and a view runs with its owner's privileges.
+GRANT SELECT ON
+  actor, address, category, city, country, customer, film, film_actor, film_category, inventory,
+  language, payment, payment_p2022_01, payment_p2022_02, payment_p2022_03, payment_p2022_04,
+  payment_p2022_05, payment_p2022_06, payment_p2022_07, rental, store
+  TO scoped_auditor;
 GRANT SELECT (staff_id, first_name, last_name, address_id, email, store_id,
   active, username, last_update) ON staff TO scoped_auditor;

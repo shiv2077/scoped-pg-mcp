@@ -17,8 +17,46 @@ import psycopg
 
 from .profiles import Profile
 
-WRITE_PRIVILEGES = ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]
-COLUMN_WRITE_PRIVILEGES = ["INSERT", "UPDATE", "REFERENCES"]
+# Every privilege that the role or PUBLIC holds outside the system schemas, from
+# the access lists themselves, so a new privilege type needs no change here.
+# CONNECT on the database and USAGE on a schema reveal no data and are left out.
+PRIVILEGES_SQL = """
+SELECT acls.object, x.privilege_type FROM (
+  SELECT n.nspname || '.' || c.relname AS object,
+         coalesce(c.relacl, acldefault(CASE c.relkind WHEN 'S' THEN 's' ELSE 'r' END::"char", c.relowner)) AS acl
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+    AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+  UNION ALL
+  SELECT n.nspname || '.' || c.relname || '.' || a.attname, a.attacl
+  FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE a.attacl IS NOT NULL AND NOT a.attisdropped
+    AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+  UNION ALL
+  SELECT 'schema ' || nspname, coalesce(nspacl, acldefault('n', nspowner)) FROM pg_namespace
+  WHERE nspname !~ '^pg_' AND nspname <> 'information_schema'
+  UNION ALL
+  SELECT 'database', coalesce(datacl, acldefault('d', datdba)) FROM pg_database
+  WHERE datname = current_database()
+) acls CROSS JOIN LATERAL aclexplode(acls.acl) x
+WHERE x.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname = current_user))
+  AND x.privilege_type NOT IN ('CONNECT', 'USAGE')
+ORDER BY 1, 2
+"""
+
+# Objects that the role owns, and grants that name the role on anything the
+# query above does not cover: system objects (oid below 16384), parameters,
+# languages, large objects and so on.
+DEPENDENCIES_SQL = """
+SELECT s.deptype = 'o', pg_describe_object(s.classid, s.objid, s.objsubid) FROM pg_shdepend s
+WHERE s.refclassid = 'pg_authid'::regclass
+  AND s.refobjid = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+  AND s.dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+  AND (s.deptype = 'o' OR s.deptype = 'a' AND (
+    s.classid NOT IN ('pg_class'::regclass, 'pg_proc'::regclass, 'pg_namespace'::regclass, 'pg_database'::regclass)
+    OR s.classid IN ('pg_class'::regclass, 'pg_proc'::regclass) AND s.objid < 16384))
+ORDER BY 2
+"""
 
 
 @dataclass(frozen=True)
@@ -72,102 +110,31 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[AuditFailure]:
             fail("statement_timeout", f"statement_timeout {timeout} exceeds profile limit "
                                       f"{profile.statement_timeout_ms} ms")
 
-        # No write privileges on any table or view, no CREATE on any schema.
-        relations = ("FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-                     "CROSS JOIN LATERAL unnest(%s::text[]) AS p(privilege_type) "
-                     "WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','f') ")
-        for relname, priv in conn.execute(
-            "SELECT c.relname, p.privilege_type " + relations +
-            "AND has_table_privilege(current_user, c.oid, p.privilege_type)",
-            (WRITE_PRIVILEGES,),
-        ).fetchall():
-            fail("extra_write_grant", f"role has {priv} on table {relname}")
-        for relname, priv in conn.execute(
-            "SELECT c.relname, p.privilege_type " + relations +
-            "AND has_any_column_privilege(current_user, c.oid, p.privilege_type) "
-            "AND NOT has_table_privilege(current_user, c.oid, p.privilege_type)",
-            (COLUMN_WRITE_PRIVILEGES,),
-        ).fetchall():
-            fail("column_write_grant", f"role has {priv} on some columns of {relname}")
+        # Deny by default: the manifest is the complete list of privileges.
+        manifest = profile.manifest
+        expected = {(f"public.{table}", "SELECT") for table in manifest.full_select}
+        expected |= {(f"public.{table}.{column}", "SELECT")
+                     for table, columns in manifest.column_select.items() for column in columns}
+        actual = set(conn.execute(PRIVILEGES_SQL).fetchall())
+        for name, privilege in sorted(actual - expected):
+            fail("undeclared_privilege", f"role has {privilege} on {name}")
+        for name, privilege in sorted(expected - actual):
+            fail("missing_privilege", f"role lacks {privilege} on {name}")
+        for owned, name in conn.execute(DEPENDENCIES_SQL).fetchall():
+            if owned:
+                fail("object_ownership", f"role owns {name}")
+            else:
+                fail("system_grant", f"role has a direct grant on {name}")
 
-        create_rows = conn.execute(
-            "SELECT n.nspname FROM pg_namespace n "
-            "WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema' "
-            "AND has_schema_privilege(current_user, n.oid, 'CREATE')"
-        ).fetchall()
-        for (nspname,) in create_rows:
-            fail("schema_create", f"role has CREATE on schema {nspname}")
-
-        # Effective SELECT privileges must match the manifest exactly.
-        all_columns: dict[str, set[str]] = {}
-        readable: dict[str, set[str]] = {}
-        full_select: set[str] = set()
-        for table, column, can_read, can_read_table in conn.execute(
-            "SELECT c.relname, a.attname, "
-            "has_column_privilege(current_user, c.oid, a.attnum, 'SELECT'), "
-            "has_table_privilege(current_user, c.oid, 'SELECT') "
-            "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-            "JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped "
-            "WHERE n.nspname = 'public' AND c.relkind IN ('r','p') ORDER BY c.relname, a.attnum"
-        ).fetchall():
-            all_columns.setdefault(table, set()).add(column)
-            readable.setdefault(table, set())
-            if can_read:
-                readable[table].add(column)
-            if can_read_table:
-                full_select.add(table)
-        expected_full = set(profile.manifest.full_select)
-        expected_columns = {t: set(c) for t, c in profile.manifest.column_select.items()}
-        for table in sorted((expected_full | set(expected_columns)) - set(all_columns)):
-            fail("select_drift", f"manifest declares SELECT on {table} but the table does not exist")
-        for table in sorted(all_columns):
-            if table in full_select:
-                if table not in expected_full:
-                    fail("select_drift", f"unexpected full SELECT on table {table}")
-            elif table in expected_full:
-                fail("select_drift", f"manifest declares full SELECT on {table} but role lacks it")
-            elif readable[table] != expected_columns.get(table, set()):
-                expected = expected_columns.get(table, set())
-                fail("select_drift", f"column SELECT drift on {table}: "
-                                     f"extra={sorted(readable[table] - expected)} "
-                                     f"missing={sorted(expected - readable[table])}")
-
-        # No EXECUTE on any SECURITY DEFINER function or procedure the role
-        # does not own. A definer function runs with its owner's privileges and
+        # A SECURITY DEFINER routine runs with its owner's privileges and
         # bypasses column grants.
-        secdef_rows = conn.execute(
-            "SELECT p.proname, pg_get_userbyid(p.proowner) FROM pg_proc p "
+        for name, owner in conn.execute(
+            "SELECT p.oid::regprocedure::text, pg_get_userbyid(p.proowner) FROM pg_proc p "
             "JOIN pg_namespace n ON n.oid = p.pronamespace "
-            "WHERE n.nspname = 'public' AND p.prosecdef "
-            "AND p.proowner <> (SELECT oid FROM pg_roles WHERE rolname = current_user) "
-            "AND has_function_privilege(current_user, p.oid, 'EXECUTE')"
-        ).fetchall()
-        for proname, owner in secdef_rows:
-            fail("secdef_execute",
-                 f"role can EXECUTE SECURITY DEFINER function {proname} owned by {owner}")
-
-        # No SELECT on a view whose definition text reads a column the
-        # manifest denies. Heuristic: a view is flagged if the role can
-        # select it and its definition mentions both a restricted table
-        # and one of its denied columns.
-        denied = {t: cols - expected_columns.get(t, set())
-                  for t, cols in all_columns.items() if t not in expected_full}
-        view_rows = conn.execute(
-            "SELECT c.relname, pg_get_viewdef(c.oid) FROM pg_class c "
-            "JOIN pg_namespace n ON n.oid = c.relnamespace "
-            "WHERE n.nspname = 'public' AND c.relkind IN ('v','m') "
-            "AND has_table_privilege(current_user, c.oid, 'SELECT')"
-        ).fetchall()
-        for viewname, viewdef in view_rows:
-            text = (viewdef or "").lower()
-            for table, cols in denied.items():
-                if not cols:
-                    continue
-                if table in text and any(col in text for col in cols):
-                    fail("dangerous_view",
-                         f"role can SELECT view {viewname} whose definition reads denied "
-                         f"column(s) of {table}")
-                    break
+            "WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND p.prosecdef "
+            "AND has_function_privilege(current_user, p.oid, 'EXECUTE') ORDER BY 1"
+        ).fetchall():
+            fail("secdef_execute", f"role can EXECUTE SECURITY DEFINER function {name} owned by {owner}")
     return failures
 
 
