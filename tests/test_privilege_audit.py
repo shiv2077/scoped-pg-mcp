@@ -3,11 +3,13 @@ started, and its exit code and failed check IDs are recorded in
 results/privilege_audit.json."""
 
 import json
+import re
 
 import psycopg
 
 from conftest import (PROFILE_DSNS, ROOT, SUPERUSER_DSN, failed_checks, requires_db,
                       run_server_env)
+from scoped_pg_mcp import db
 
 pytestmark = requires_db
 
@@ -74,6 +76,12 @@ DRIFTS = [
      "AS 'SELECT email FROM public.customer'; GRANT USAGE ON SCHEMA drift TO scoped_analyst; "
      "GRANT EXECUTE ON FUNCTION drift.f() TO scoped_analyst",
      "DROP SCHEMA drift CASCADE"),
+] + [
+    (f"EXECUTE on `{function.split('(')[0]}`", "catalog_side_effect",
+     f"GRANT EXECUTE ON FUNCTION {function} TO PUBLIC", f"REVOKE EXECUTE ON FUNCTION {function} FROM PUBLIC")
+    for function in ["lo_from_bytea(oid, bytea)", "pg_terminate_backend(int, bigint)", "pg_advisory_lock(bigint)",
+                     "pg_notify(text, text)", "pg_logical_emit_message(boolean, text, text, boolean)",
+                     "pg_export_snapshot()", "pg_current_xact_id()"]
 ]
 
 
@@ -102,6 +110,25 @@ def test_drift_refuses_to_start():
     assert start(PROFILE_DSNS["analyst"])["exit_code"] == 0  # every drift was undone
     out = ROOT / "results" / "privilege_audit.json"
     out.write_text(json.dumps({"cases": results}, indent=2, sort_keys=True) + "\n")
+
+
+def test_side_effect_list_matches_roles_sql():
+    listed = re.search(r"side_effect_functions text\[\] := ARRAY\[(.*?)\];", (ROOT / "db" / "roles.sql").read_text(), re.S)
+    assert re.findall(r"'(\w+)'", listed[1]) == db.SIDE_EFFECT_FUNCTIONS
+
+
+def test_every_catalog_function_open_to_public_was_reviewed():
+    """A Postgres upgrade that adds a function fails here until someone decides
+    whether it belongs on the list."""
+    reviewed = json.loads((ROOT / "results" / "catalog_functions.json").read_text())
+    with psycopg.connect(SUPERUSER_DSN) as conn:
+        def signatures(condition: str) -> list[str]:
+            return [f for f, in conn.execute(
+                "SELECT oid::regprocedure::text FROM pg_proc WHERE pronamespace = 'pg_catalog'::regnamespace "
+                f"AND provolatile <> 'i' AND {condition} ORDER BY oid::regprocedure::text COLLATE \"C\"",
+                {"listed": db.SIDE_EFFECT_FUNCTIONS})]
+        assert signatures("has_function_privilege('public', oid, 'EXECUTE')") == reviewed["kept"]
+        assert signatures("proname = ANY(%(listed)s) AND proname NOT IN ('lo_import', 'lo_export')") == reviewed["revoked"]
 
 
 def test_correct_profiles_start():

@@ -17,6 +17,24 @@ import psycopg
 
 from .profiles import Profile
 
+# Functions in pg_catalog that reach beyond the caller's own session. Postgres
+# lets PUBLIC execute them, and db/roles.sql revokes that from the same list.
+SIDE_EFFECT_FUNCTIONS = [
+    # large objects: data outside the table grants
+    "lo_close", "lo_creat", "lo_create", "lo_export", "lo_from_bytea", "lo_get", "lo_import",
+    "lo_lseek", "lo_lseek64", "lo_open", "lo_put", "lo_tell", "lo_tell64", "lo_truncate",
+    "lo_truncate64", "lo_unlink", "loread", "lowrite",
+    # other sessions of the same role
+    "pg_cancel_backend", "pg_terminate_backend",
+    # locks shared with every application in the database
+    "pg_advisory_lock", "pg_advisory_lock_shared", "pg_advisory_unlock", "pg_advisory_unlock_all",
+    "pg_advisory_unlock_shared", "pg_advisory_xact_lock", "pg_advisory_xact_lock_shared",
+    "pg_try_advisory_lock", "pg_try_advisory_lock_shared", "pg_try_advisory_xact_lock",
+    "pg_try_advisory_xact_lock_shared",
+    # listeners, the write-ahead log, a file on the server, transaction IDs
+    "pg_notify", "pg_logical_emit_message", "pg_export_snapshot", "pg_current_xact_id", "txid_current",
+]
+
 # Every privilege that the role or PUBLIC holds outside the system schemas, from
 # the access lists themselves, so a new privilege type needs no change here.
 # CONNECT on the database and USAGE on a schema reveal no data and are left out.
@@ -135,6 +153,13 @@ def run_privilege_audit(dsn: str, profile: Profile) -> list[AuditFailure]:
             "AND has_function_privilege(current_user, p.oid, 'EXECUTE') ORDER BY 1"
         ).fetchall():
             fail("secdef_execute", f"role can EXECUTE SECURITY DEFINER function {name} owned by {owner}")
+
+        for (name,) in conn.execute(
+            "SELECT DISTINCT proname::text FROM pg_proc WHERE pronamespace = 'pg_catalog'::regnamespace "
+            "AND proname = ANY(%s) AND has_function_privilege(current_user, oid, 'EXECUTE') ORDER BY 1",
+            (SIDE_EFFECT_FUNCTIONS,),
+        ).fetchall():
+            fail("catalog_side_effect", f"role can EXECUTE pg_catalog function {name}")
     return failures
 
 

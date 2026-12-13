@@ -16,21 +16,119 @@
       "drift": "INSERT granted on a table",
       "exit_code": 3,
       "failed_checks": [
-        "extra_write_grant"
+        "undeclared_privilege"
       ]
     },
     {
       "drift": "INSERT granted on a view",
       "exit_code": 3,
       "failed_checks": [
-        "extra_write_grant"
+        "undeclared_privilege"
       ]
     },
     {
       "drift": "UPDATE granted on one column",
       "exit_code": 3,
       "failed_checks": [
-        "column_write_grant"
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "MAINTAIN granted on a table",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "UPDATE granted on a sequence",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "SELECT on an undeclared view",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "SELECT on a view that reads a denied column",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "SELECT on one column of a view",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "SELECT on a view over a view",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "SELECT and INSERT on a table in another schema",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "SELECT granted to PUBLIC",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "CREATE on the schema",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "CREATE on the database",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "TEMP on the database",
+      "exit_code": 3,
+      "failed_checks": [
+        "undeclared_privilege"
+      ]
+    },
+    {
+      "drift": "SELECT missing on a declared table",
+      "exit_code": 3,
+      "failed_checks": [
+        "missing_privilege"
+      ]
+    },
+    {
+      "drift": "Ownership of a table, own privileges revoked",
+      "exit_code": 3,
+      "failed_checks": [
+        "object_ownership"
+      ]
+    },
+    {
+      "drift": "SELECT on the password catalog",
+      "exit_code": 3,
+      "failed_checks": [
+        "system_grant"
       ]
     },
     {
@@ -48,13 +146,6 @@
       ]
     },
     {
-      "drift": "SELECT missing on a declared table",
-      "exit_code": 3,
-      "failed_checks": [
-        "select_drift"
-      ]
-    },
-    {
       "drift": "EXECUTE on a SECURITY DEFINER function",
       "exit_code": 3,
       "failed_checks": [
@@ -62,10 +153,59 @@
       ]
     },
     {
-      "drift": "SELECT on a view that reads a denied column",
+      "drift": "SECURITY DEFINER function in another schema",
       "exit_code": 3,
       "failed_checks": [
-        "dangerous_view"
+        "secdef_execute"
+      ]
+    },
+    {
+      "drift": "EXECUTE on `lo_from_bytea`",
+      "exit_code": 3,
+      "failed_checks": [
+        "catalog_side_effect"
+      ]
+    },
+    {
+      "drift": "EXECUTE on `pg_terminate_backend`",
+      "exit_code": 3,
+      "failed_checks": [
+        "catalog_side_effect"
+      ]
+    },
+    {
+      "drift": "EXECUTE on `pg_advisory_lock`",
+      "exit_code": 3,
+      "failed_checks": [
+        "catalog_side_effect"
+      ]
+    },
+    {
+      "drift": "EXECUTE on `pg_notify`",
+      "exit_code": 3,
+      "failed_checks": [
+        "catalog_side_effect"
+      ]
+    },
+    {
+      "drift": "EXECUTE on `pg_logical_emit_message`",
+      "exit_code": 3,
+      "failed_checks": [
+        "catalog_side_effect"
+      ]
+    },
+    {
+      "drift": "EXECUTE on `pg_export_snapshot`",
+      "exit_code": 3,
+      "failed_checks": [
+        "catalog_side_effect"
+      ]
+    },
+    {
+      "drift": "EXECUTE on `pg_current_xact_id`",
+      "exit_code": 3,
+      "failed_checks": [
+        "catalog_side_effect"
       ]
     }
   ]

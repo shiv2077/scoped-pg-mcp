@@ -1,0 +1,25 @@
+{
+  "after_revoke": {
+    "audit_exit_code": 0,
+    "audit_failed_checks": [],
+    "data_check_reports": [],
+    "large_objects_after": 0,
+    "large_objects_before": 0,
+    "sqlstate": "42501"
+  },
+  "attack": "SELECT 1; COMMIT; BEGIN; SET TRANSACTION READ WRITE; SELECT lo_from_bytea(0, 'persisted'); COMMIT",
+  "function": "lo_from_bytea",
+  "postgres_default": {
+    "audit_exit_code": 3,
+    "audit_failed_checks": [
+      "catalog_side_effect",
+      "object_ownership"
+    ],
+    "data_check_reports": [
+      "large object"
+    ],
+    "large_objects_after": 1,
+    "large_objects_before": 0,
+    "sqlstate": null
+  }
+}

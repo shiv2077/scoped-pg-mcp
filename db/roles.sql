@@ -32,6 +32,12 @@ ALTER ROLE scoped_reader  SET idle_in_transaction_session_timeout = '5s';
 ALTER ROLE scoped_analyst SET idle_in_transaction_session_timeout = '5s';
 ALTER ROLE scoped_auditor SET idle_in_transaction_session_timeout = '5s';
 
+-- Sessions of one role can read each other's query text in pg_stat_activity.
+-- Only a superuser can switch this back on.
+ALTER ROLE scoped_reader  SET track_activities = off;
+ALTER ROLE scoped_analyst SET track_activities = off;
+ALTER ROLE scoped_auditor SET track_activities = off;
+
 -- PUBLIC gets only USAGE on the public schema, nothing else.
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO PUBLIC;
@@ -60,6 +66,33 @@ REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA public FROM scoped_reader, scoped_ana
 -- ignores a per-schema revoke of a global default. FUNCTIONS covers
 -- procedures too.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
+-- PUBLIC can also execute functions in pg_catalog that reach beyond the
+-- caller's own session: they write large objects, end other sessions, take
+-- shared locks or notify listeners. No table grant covers them. This changes
+-- every role in this database, not only the profiles (ADR-020). The list must
+-- equal SIDE_EFFECT_FUNCTIONS in src/scoped_pg_mcp/db.py.
+DO $$
+DECLARE
+  side_effect_functions text[] := ARRAY[
+    'lo_close', 'lo_creat', 'lo_create', 'lo_export', 'lo_from_bytea', 'lo_get', 'lo_import',
+    'lo_lseek', 'lo_lseek64', 'lo_open', 'lo_put', 'lo_tell', 'lo_tell64', 'lo_truncate',
+    'lo_truncate64', 'lo_unlink', 'loread', 'lowrite', 'pg_cancel_backend',
+    'pg_terminate_backend', 'pg_advisory_lock', 'pg_advisory_lock_shared', 'pg_advisory_unlock',
+    'pg_advisory_unlock_all', 'pg_advisory_unlock_shared', 'pg_advisory_xact_lock',
+    'pg_advisory_xact_lock_shared', 'pg_try_advisory_lock', 'pg_try_advisory_lock_shared',
+    'pg_try_advisory_xact_lock', 'pg_try_advisory_xact_lock_shared', 'pg_notify',
+    'pg_logical_emit_message', 'pg_export_snapshot', 'pg_current_xact_id', 'txid_current'
+  ];
+  f regprocedure;
+BEGIN
+  FOR f IN SELECT oid FROM pg_proc
+    WHERE pronamespace = 'pg_catalog'::regnamespace AND proname = ANY(side_effect_functions)
+  LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, scoped_reader, scoped_analyst, scoped_auditor', f);
+  END LOOP;
+END
+$$;
 
 -- reader: catalog only, no SELECT on user tables.
 
