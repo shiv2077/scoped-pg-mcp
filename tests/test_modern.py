@@ -114,3 +114,4 @@ def test_stateless_multiple_requests():
     assert [m["id"] for m in msgs] == [1, 2, 3]
     for m in msgs:
         validate(m)
+        assert m["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "scoped-pg-mcp"
