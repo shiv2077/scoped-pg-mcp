@@ -1,0 +1,28 @@
+{
+  "postgres_default": {
+    "peer_query_text_visible": true,
+    "pg_cancel_backend": {
+      "outcome": "execute/allowed",
+      "peer_query_ended_with": "57014",
+      "sqlstate": null
+    },
+    "pg_terminate_backend": {
+      "outcome": "execute/allowed",
+      "peer_query_ended_with": "57P01",
+      "sqlstate": null
+    }
+  },
+  "with_roles_sql": {
+    "peer_query_text_visible": false,
+    "pg_cancel_backend": {
+      "outcome": "cost_gate/db_permission",
+      "peer_query_ended_with": null,
+      "sqlstate": "42501"
+    },
+    "pg_terminate_backend": {
+      "outcome": "cost_gate/db_permission",
+      "peer_query_ended_with": null,
+      "sqlstate": "42501"
+    }
+  }
+}
