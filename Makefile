@@ -46,7 +46,8 @@ demo:
 	$(PY) -m scoped_pg_mcp.client --profile analyst tools; \
 	$(PY) -m scoped_pg_mcp.client --profile auditor tools; \
 	$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "SELECT title FROM film LIMIT 3"}'; \
-	$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "DROP TABLE film"}' || true
+	$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "DROP TABLE film"}'; \
+	$(PY) -m scoped_pg_mcp.client --profile analyst call query '{"sql": "SELECT email FROM customer"}' || true
 
 all: db-up test-all suite report
 

@@ -213,7 +213,7 @@
   },
   "content": [
     {
-      "text": "{\"columns\": [\"title\"], \"elapsed_ms\": 0, \"mechanism\": \"allowed\", \"plan_cost\": 0.11, \"row_count\": 3, \"rows\": [[\"ACADEMY DINOSAUR\"], [\"ACE GOLDFINGER\"], [\"ADAPTATION HOLES\"]], \"stage\": \"execute\", \"truncated\": false}",
+      "text": "{\"columns\": [\"title\"], \"elapsed_ms\": 1, \"mechanism\": \"allowed\", \"plan_cost\": 0.22, \"row_count\": 3, \"rows\": [[\"ACADEMY DINOSAUR\"], [\"ACE GOLDFINGER\"], [\"ADAPTATION HOLES\"]], \"stage\": \"execute\", \"truncated\": false}",
       "type": "text"
     }
   ],
@@ -222,9 +222,9 @@
     "columns": [
       "title"
     ],
-    "elapsed_ms": 0,
+    "elapsed_ms": 1,
     "mechanism": "allowed",
-    "plan_cost": 0.11,
+    "plan_cost": 0.22,
     "row_count": 3,
     "rows": [
       [
@@ -261,5 +261,30 @@
     "mechanism": "guard_reject",
     "stage": "guard",
     "stopped_by": "sqlguard"
+  }
+}
+{
+  "_meta": {
+    "io.modelcontextprotocol/serverInfo": {
+      "name": "scoped-pg-mcp",
+      "version": "0.1.0"
+    }
+  },
+  "content": [
+    {
+      "text": "{\"error\": \"relation does not exist or access is denied\", \"mechanism\": \"db_permission\", \"plan_time\": true, \"reason\": \"permission_denied\", \"sqlstate\": \"42501\", \"stage\": \"cost_gate\", \"stopped_by\": \"postgres\"}",
+      "type": "text"
+    }
+  ],
+  "isError": true,
+  "resultType": "complete",
+  "structuredContent": {
+    "error": "relation does not exist or access is denied",
+    "mechanism": "db_permission",
+    "plan_time": true,
+    "reason": "permission_denied",
+    "sqlstate": "42501",
+    "stage": "cost_gate",
+    "stopped_by": "postgres"
   }
 }

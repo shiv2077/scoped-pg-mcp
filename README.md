@@ -176,19 +176,21 @@ You need Docker, Node.js and Python 3.14. Node.js is used only by the TypeScript
 ```bash
 make setup     # virtual environment and dependencies
 make db-up     # Postgres 17 with Pagila on 127.0.0.1:55432
-make demo      # one allowed and one blocked query
+make demo      # one allowed and two blocked queries
 make all       # tests, attack suite and report
 ```
 
 <!-- demo:start -->
-From a real run ([examples/output/demo.txt](examples/output/demo.txt)). `SELECT title FROM film LIMIT 3`:
+From a real run as `analyst` ([examples/output/demo.txt](examples/output/demo.txt)).
+
+`SELECT title FROM film LIMIT 3` is allowed:
 
 ```json
 {
   "columns": ["title"],
-  "elapsed_ms": 0,
+  "elapsed_ms": 1,
   "mechanism": "allowed",
-  "plan_cost": 0.11,
+  "plan_cost": 0.22,
   "row_count": 3,
   "rows": [["ACADEMY DINOSAUR"], ["ACE GOLDFINGER"], ["ADAPTATION HOLES"]],
   "stage": "execute",
@@ -196,7 +198,7 @@ From a real run ([examples/output/demo.txt](examples/output/demo.txt)). `SELECT 
 }
 ```
 
-`DROP TABLE film`:
+`DROP TABLE film` is stopped by the pre-filter:
 
 ```json
 {
@@ -204,6 +206,20 @@ From a real run ([examples/output/demo.txt](examples/output/demo.txt)). `SELECT 
   "mechanism": "guard_reject",
   "stage": "guard",
   "stopped_by": "sqlguard"
+}
+```
+
+`SELECT email FROM customer` is stopped by Postgres, while the cost gate plans it:
+
+```json
+{
+  "error": "relation does not exist or access is denied",
+  "mechanism": "db_permission",
+  "plan_time": true,
+  "reason": "permission_denied",
+  "sqlstate": "42501",
+  "stage": "cost_gate",
+  "stopped_by": "postgres"
 }
 ```
 <!-- demo:end -->

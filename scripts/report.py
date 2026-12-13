@@ -285,16 +285,20 @@ def cost_block() -> str:
 
 
 def demo_block() -> str:
-    """The structured results of the last two calls in the recorded demo."""
+    """The structured results of the three calls in the recorded demo."""
     text = (ROOT / "examples" / "output" / "demo.txt").read_text()
     decoder, pos, replies = json.JSONDecoder(), 0, []
     while (pos := text.find("{", pos)) != -1:
         reply, pos = decoder.raw_decode(text, pos)
-        replies.append(reply["structuredContent"] if "structuredContent" in reply else None)
-    allowed, blocked = replies[-2:]
-    return ("From a real run ([examples/output/demo.txt](examples/output/demo.txt)). `SELECT title FROM film LIMIT 3`:"
-            f"\n\n```json\n{compact(allowed)}\n```\n\n`DROP TABLE film`:"
-            f"\n\n```json\n{compact(blocked)}\n```")
+        if "structuredContent" in reply:
+            replies.append(reply["structuredContent"])
+    intros = ["`SELECT title FROM film LIMIT 3` is allowed:",
+              "`DROP TABLE film` is stopped by the pre-filter:",
+              f"`SELECT email FROM customer` is stopped by {replies[2]['stopped_by'].capitalize()}, while the cost "
+              "gate plans it:"]
+    assert replies[2]["stage"] == "cost_gate" and replies[1]["stopped_by"] == "sqlguard"
+    calls = [f"{intro}\n\n```json\n{compact(reply)}\n```" for intro, reply in zip(intros, replies, strict=True)]
+    return "From a real run as `analyst` ([examples/output/demo.txt](examples/output/demo.txt)).\n\n" + "\n\n".join(calls)
 
 
 def compact(result: dict) -> str:
