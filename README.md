@@ -1,5 +1,7 @@
 # scoped-pg-mcp
 
+[![ci](https://github.com/shiv2077/scoped-pg-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shiv2077/scoped-pg-mcp/actions/workflows/ci.yml)
+
 An agent with database access is one prompt injection away from writing data. The reference Postgres MCP server ran queries in a read-only transaction, and [Datadog showed](https://securitylabs.datadoghq.com/articles/mcp-vulnerability-case-study-SQL-injection-in-the-postgresql-mcp-server/) that a query starting with `COMMIT` escaped it.
 
 scoped-pg-mcp is a stdio MCP server for Postgres, written from the raw protocol without an SDK. Each permission profile is its own Postgres role, so the database enforces the limits even when every check in the server is switched off.
