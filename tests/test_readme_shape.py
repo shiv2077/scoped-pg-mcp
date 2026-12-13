@@ -1,5 +1,6 @@
 """README length, section order, links and style."""
 
+import json
 import re
 
 from conftest import ROOT
@@ -45,6 +46,14 @@ def test_design_decisions_are_in_adr_order():
     table = README.split("## Design decisions")[1].split("\n## ")[0]
     adrs = re.findall(r"\[(\d{3})\]", table)
     assert len(adrs) >= 8 and adrs == sorted(adrs)
+
+
+def test_ci_python_matches_the_documents():
+    ci = set(re.findall(r'python-version: "([\d.]+)"', (ROOT / ".github/workflows/ci.yml").read_text()))
+    recorded = json.loads((ROOT / "results" / "environment.json").read_text())["python_version"]
+    assert ci == {recorded}
+    assert f"CI tests {recorded}" in README
+    assert f'requires-python = "=={recorded.rsplit(".", 1)[0]}.*"' in (ROOT / "pyproject.toml").read_text()
 
 
 def test_style():

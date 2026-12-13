@@ -171,7 +171,7 @@ That is why the timeout stays ([ADR-011](DECISIONS.md#adr-011-cost-gate)). The f
 
 ## Using it
 
-You need Docker, Node.js and Python 3.14. Node.js is used only by the TypeScript SDK test.
+You need Docker, Node.js and Python 3.14. CI tests 3.14.4. Node.js is used only by the TypeScript SDK test.
 
 ```bash
 make setup     # virtual environment and dependencies
