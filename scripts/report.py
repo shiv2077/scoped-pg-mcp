@@ -13,6 +13,10 @@ import re
 import sys
 from pathlib import Path
 
+from scoped_pg_mcp.db import BYTE_CAP
+from scoped_pg_mcp.profiles import PROFILES
+from scoped_pg_mcp.tools import TOOL_DEFS
+
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 
@@ -207,6 +211,40 @@ def ablation_block() -> str:
     return md_table(["Stopped by"] + MODES, rows)
 
 
+def table_list(tables: tuple[str, ...]) -> str:
+    """Table names, with the payment partitions folded into one entry."""
+    partitions = [t for t in tables if t.startswith("payment_p")]
+    names = [f"`{t}`" for t in sorted(set(tables) - set(partitions))]
+    if partitions:
+        names[names.index("`payment`")] = f"`payment` and its {len(partitions)} partitions"
+    return ", ".join(names) or "none"
+
+
+def profiles_block() -> str:
+    rows = []
+    for name, p in PROFILES.items():
+        columns = "<br>".join(f"`{table}`: " + ", ".join(f"`{c}`" for c in cols)
+                              for table, cols in p.manifest.column_select.items())
+        tools = ", ".join(f"`{t}`" for t in p.tools)
+        rows.append([f"`{name}`", tools, table_list(p.manifest.full_select), columns or "none"])
+    return md_table(["Profile", "Tools", "Full tables", "Some columns only"], rows)
+
+
+def tools_block() -> str:
+    rows = TOOL_DEFS["query"].model.model_json_schema()["properties"]["max_rows"]
+    costs = " and ".join(f"{p.max_plan_cost:,} for `{n}`" for n, p in PROFILES.items() if "query" in p.tools)
+    limits = {
+        "query": f"`max_rows` is {rows['minimum']} to {rows['maximum']}, {rows['default']} by default. Results "
+                 f"stop at {BYTE_CAP // 1024} KiB. The plan cost limit is {costs}.",
+        "explain": "The statement is planned, not executed.",
+    }
+    lines = []
+    for name, tool in TOOL_DEFS.items():
+        args = ", ".join(tool.model.model_fields) or "no arguments"
+        lines.append(f"- **`{name}`** ({args}). {tool.description}. {limits.get(name, '')}".rstrip())
+    return "\n".join(lines)
+
+
 def compat_block() -> str:
     return md_table(["Client", "Server mode", "Negotiated version", "Result"], [
         [r["client"], "modern" if r["negotiated"] == "2026-07-28" else "legacy", r["negotiated"], r["result"]]
@@ -247,7 +285,8 @@ def compact(result: dict) -> str:
     return "{\n" + fields + "\n}"
 
 
-BLOCKS = {"headline": headline_block, "ablation": ablation_block, "compat": compat_block,
+BLOCKS = {"headline": headline_block, "profiles": profiles_block, "tools": tools_block,
+          "ablation": ablation_block, "compat": compat_block,
           "audit": audit_block, "cost": cost_block, "demo": demo_block}
 
 

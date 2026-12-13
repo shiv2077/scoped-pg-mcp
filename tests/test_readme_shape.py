@@ -7,7 +7,7 @@ from conftest import ROOT
 README = (ROOT / "README.md").read_text()
 CODE = re.compile(r"```.*?```", re.S)
 PROSE = CODE.sub("", README)
-SECTIONS = ["How it works", "Threat model", "Measured results",
+SECTIONS = ["How it works", "Threat model", "Profiles and tools", "Measured results",
             "How the numbers were made", "Design decisions", "Using it", "Operations",
             "Known limitations", "Roadmap", "Repository layout", "Licences and related work"]
 
@@ -18,7 +18,7 @@ def slugs(text: str) -> set[str]:
 
 
 def test_length():
-    assert 1500 <= len(README.split()) <= 2300
+    assert 1500 <= len(README.split()) <= 2700
 
 
 def test_section_order():

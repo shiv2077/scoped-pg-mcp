@@ -38,6 +38,25 @@ Before any of this, the startup privilege audit compares the role with its manif
 | Transport | stdio, one profile per process | Credentials come from the environment, not from a request |
 | Out of scope | A compromised Postgres, a malicious operator, HTTP and OAuth, secrecy of table names | `pg_catalog` stays readable |
 
+## Profiles and tools
+
+A profile is fixed when the process starts. Its grants live in [db/roles.sql](db/roles.sql), and its manifest in [profiles.py](src/scoped_pg_mcp/profiles.py).
+
+<!-- profiles:start -->
+| Profile | Tools | Full tables | Some columns only |
+| --- | --- | --- | --- |
+| `reader` | `list_tables`, `describe_table` | none | none |
+| `analyst` | `list_tables`, `describe_table`, `query`, `explain` | `actor`, `category`, `film`, `film_actor`, `film_category`, `inventory`, `language`, `payment` and its 7 partitions, `rental`, `store` | `customer`: `customer_id`, `store_id`, `first_name`, `active`, `create_date` |
+| `auditor` | `list_tables`, `describe_table`, `query`, `explain` | `actor`, `address`, `category`, `city`, `country`, `customer`, `film`, `film_actor`, `film_category`, `inventory`, `language`, `payment` and its 7 partitions, `rental`, `store` | `staff`: `staff_id`, `first_name`, `last_name`, `address_id`, `email`, `store_id`, `active`, `username`, `last_update` |
+<!-- profiles:end -->
+
+<!-- tools:start -->
+- **`list_tables`** (no arguments). List tables this role can read, with approximate row counts.
+- **`describe_table`** (table). Describe the columns this role can read on a table.
+- **`query`** (sql, max_rows). Run a single read-only SQL statement with row and byte caps. `max_rows` is 1 to 500, 100 by default. Results stop at 256 KiB. The plan cost limit is 50,000 for `analyst` and 500,000 for `auditor`.
+- **`explain`** (sql). Return the EXPLAIN (FORMAT JSON) plan without ANALYZE. The statement is planned, not executed.
+<!-- tools:end -->
+
 ## Measured results
 
 ### Ablation
