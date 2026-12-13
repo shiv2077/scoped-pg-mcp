@@ -14,10 +14,11 @@ bash fetch_pagila.sh
 if docker ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   docker start "$CONTAINER" >/dev/null
 else
+  # Autovacuum runs at unpredictable times and changes cost estimates, so it is off.
   docker run -d --name "$CONTAINER" \
     -e POSTGRES_PASSWORD=postgres \
     -p "127.0.0.1:${PORT}:5432" \
-    "$IMAGE" >/dev/null
+    "$IMAGE" -c autovacuum=off >/dev/null
 fi
 
 echo "waiting for postgres on 127.0.0.1:${PORT}"
@@ -47,6 +48,12 @@ if ! docker exec "$CONTAINER" psql -U postgres -d pagila -tAc \
     -f /dev/stdin < pagila-schema.sql
   docker exec -i "$CONTAINER" psql -U postgres -d pagila -v ON_ERROR_STOP=1 -q \
     -f /dev/stdin < pagila-data.sql
+  # Collect statistics once, so that plan costs are the same on every machine.
+  # The lists restore the state that the committed estimates were measured in.
+  PAYMENTS="$(printf 'payment_p2022_%02d, ' $(seq 1 7))"
+  docker exec "$CONTAINER" psql -U postgres -d pagila -v ON_ERROR_STOP=1 -q \
+    -c "ANALYZE ${PAYMENTS} actor, address, city, country, customer, film, film_actor, film_category, inventory, rental, staff, store" \
+    -c "VACUUM ${PAYMENTS} film_actor, film_category, inventory, rental"
 fi
 
 echo "applying roles"
