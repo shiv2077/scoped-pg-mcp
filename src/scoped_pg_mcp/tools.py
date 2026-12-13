@@ -35,7 +35,6 @@ class ToolResult:
     row_count: int = 0
     truncated: bool = False
     elapsed_ms: int = 0
-    sql_text: str = ""
     plan_time: bool = False
 
 
@@ -66,15 +65,18 @@ class ExplainInput(BaseModel):
     sql: str = Field(description="A single read-only SQL statement to plan")
 
 
-def _audit(ctx: ToolContext, result: ToolResult, tool: str, revision: str) -> None:
+def _audit(ctx: ToolContext, result: ToolResult, tool: str, arguments: dict[str, Any], revision: str) -> None:
+    """Log what the client sent, so a refused call can be reviewed too."""
     if ctx.audit_sink is None:
         return
+    sql, table = (v if isinstance(v, str) else None for v in (arguments.get("sql"), arguments.get("table")))
     ctx.audit_sink({
         "tool": tool,
         "profile": ctx.profile.name,
         "revision": revision,
-        "sql": result.sql_text,
-        "sql_sha256": hashlib.sha256(result.sql_text.encode("utf-8", "surrogatepass")).hexdigest(),
+        "sql": sql,
+        "table": table,
+        "sql_sha256": hashlib.sha256((sql or "").encode("utf-8", "surrogatepass")).hexdigest(),
         "row_count": result.row_count,
         "truncated": result.truncated,
         "elapsed_ms": result.elapsed_ms,
@@ -96,12 +98,11 @@ def _guard(ctx: ToolContext, sql_text: str) -> ToolResult | None:
             payload={"error": exc.reason, "stopped_by": "sqlguard", "stage": "guard",
                      "mechanism": "guard_reject"},
             is_error=True, stopped_by="sqlguard", stage="guard", mechanism="guard_reject",
-            sql_text=sql_text,
         )
     return None
 
 
-def _handle_exec_error(exc: Exception, sql_text: str, prepared: bool) -> ToolResult:
+def _handle_exec_error(exc: Exception, prepared: bool) -> ToolResult:
     """Classify an execution failure by mechanism (ADR-017). The raw
     server message is matched here, inside the server; only the normalized
     message, SQLSTATE, and mechanism label reach the client."""
@@ -112,11 +113,11 @@ def _handle_exec_error(exc: Exception, sql_text: str, prepared: bool) -> ToolRes
         payload={"error": err.message, "sqlstate": sqlstate,
                  "stopped_by": stopped_by, "stage": stage, "mechanism": mechanism},
         is_error=True, stopped_by=stopped_by, stage=stage, mechanism=mechanism,
-        sqlstate=sqlstate, sql_text=sql_text,
+        sqlstate=sqlstate,
     )
 
 
-def _handle_plan_error(exc: Exception, sql_text: str, prepared: bool = True) -> ToolResult:
+def _handle_plan_error(exc: Exception, prepared: bool = True) -> ToolResult:
     """Classify a failure of the cost gate's EXPLAIN. A privilege failure
     at plan time is credited to the database with plan_time=true."""
     err = db.normalize_error(exc)
@@ -127,7 +128,7 @@ def _handle_plan_error(exc: Exception, sql_text: str, prepared: bool = True) -> 
                  "stage": stage, "mechanism": mechanism, "reason": reason,
                  **({"plan_time": True} if plan_time else {})},
         is_error=True, stopped_by=stopped_by, stage=stage, mechanism=mechanism,
-        sqlstate=sqlstate, sql_text=sql_text, plan_time=plan_time,
+        sqlstate=sqlstate, plan_time=plan_time,
     )
 
 
@@ -153,7 +154,7 @@ def tool_list_tables(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 """
             ).fetchall()
     except psycopg.Error as exc:
-        return _handle_exec_error(exc, "", prepared=True)
+        return _handle_exec_error(exc, prepared=True)
     payload = {"tables": [{"name": r[0], "approx_rows": int(r[1])} for r in rows]}
     result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
                         stage="execute", mechanism="allowed")
@@ -191,7 +192,7 @@ def tool_describe_table(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 (table,),
             ).fetchall()
     except psycopg.Error as exc:
-        return _handle_exec_error(exc, "", prepared=True)
+        return _handle_exec_error(exc, prepared=True)
     if not rows:
         # Same message as a nonexistent table: no existence oracle.
         return ToolResult(
@@ -228,11 +229,11 @@ def tool_query(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
                 stage_error = _handle_plan_error
                 _plan, cost, est_rows, node = db.explain_plan(conn, sql_text, prepared=prepared)
                 if cost > ctx.profile.max_plan_cost:
-                    return _over_cap(ctx, sql_text, cost, est_rows, node)
+                    return _over_cap(ctx, cost, est_rows, node)
             stage_error = _handle_exec_error
             outcome = db.run_query(conn, sql_text, max_rows, prepared=prepared)
     except psycopg.Error as exc:
-        result = stage_error(exc, sql_text, prepared)
+        result = stage_error(exc, prepared)
         return result
     payload = db.cap_rows({
         "columns": outcome.columns,
@@ -247,12 +248,12 @@ def tool_query(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     result = ToolResult(
         payload=payload,
         stage="execute", mechanism="allowed", row_count=payload["row_count"],
-        truncated=payload["truncated"], elapsed_ms=outcome.elapsed_ms, sql_text=sql_text,
+        truncated=payload["truncated"], elapsed_ms=outcome.elapsed_ms,
     )
     return result
 
 
-def _over_cap(ctx: ToolContext, sql_text: str, cost: float, est_rows: int, node: str) -> ToolResult:
+def _over_cap(ctx: ToolContext, cost: float, est_rows: int, node: str) -> ToolResult:
     result = ToolResult(
         payload={
             "error": "estimated plan cost exceeds profile limit",
@@ -265,7 +266,6 @@ def _over_cap(ctx: ToolContext, sql_text: str, cost: float, est_rows: int, node:
             "mechanism": "over_cap",
         },
         is_error=True, stopped_by="cost_gate", stage="cost_gate", mechanism="over_cap",
-        sql_text=sql_text,
     )
     return result
 
@@ -282,11 +282,11 @@ def tool_explain(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
     except psycopg.Error as exc:
         # The EXPLAIN prefix is added by this tool, so a failure here is the
         # database parser/driver rejecting the composed statement.
-        result = _handle_exec_error(exc, sql_text, prepared)
+        result = _handle_exec_error(exc, prepared)
         return result
     payload = {"plan": plan_doc, "top_node": node, "estimated_cost": cost, "estimated_rows": est_rows}
     result = ToolResult(payload={**payload, "stage": "execute", "mechanism": "allowed"},
-                        stage="execute", mechanism="allowed", sql_text=sql_text)
+                        stage="execute", mechanism="allowed")
     return result
 
 
@@ -335,15 +335,15 @@ def call_tool(ctx: ToolContext, name: str, arguments: dict[str, Any], revision: 
     tool = TOOL_DEFS.get(name)
     if tool is None or name not in ctx.profile.tools:
         _audit(ctx, ToolResult(payload={}, is_error=True, stopped_by="profile", stage="protocol",
-                               mechanism="hidden_tool"), name, revision)
+                               mechanism="hidden_tool"), name, arguments, revision)
         raise UnknownTool(name)
     try:
         result = _run_tool(ctx, tool, arguments)
     except Exception:
         _audit(ctx, ToolResult(payload={}, is_error=True, stopped_by="server", stage="execute",
-                               mechanism="internal_error"), name, revision)
+                               mechanism="internal_error"), name, arguments, revision)
         raise
-    _audit(ctx, result, name, revision)
+    _audit(ctx, result, name, arguments, revision)
     return result
 
 

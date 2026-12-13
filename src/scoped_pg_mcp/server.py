@@ -21,9 +21,12 @@ from .profiles import PROFILES
 
 class AuditLog:
     def __init__(self, path: str) -> None:
-        self._fh = open(path, "a", encoding="utf-8")
+        # The log holds SQL text, so only its owner may read a new file.
+        self._fh = open(os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600), "a", encoding="utf-8")
 
     def write(self, record: dict) -> None:
+        """A failed write raises, and the client gets -32603 instead of the
+        result: no data leaves without a log line."""
         record = dict(record)
         record["ts"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         self._fh.write(json.dumps(record, sort_keys=True) + "\n")
@@ -55,7 +58,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"privilege audit failed [{failure.check}]: {failure.message}", file=sys.stderr)
         return 3
 
-    audit_log = AuditLog(args.audit_log) if args.audit_log else None
+    try:
+        audit_log = AuditLog(args.audit_log) if args.audit_log else None
+    except OSError as exc:
+        print(f"error: cannot open the audit log: {exc.strerror}", file=sys.stderr)
+        return 2
     ctx = tools.ToolContext(
         dsn=dsn, profile=profile, use_sqlguard=not args.no_sqlguard,
         use_cost_gate=not args.no_cost_gate,

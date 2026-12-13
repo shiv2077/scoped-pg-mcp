@@ -50,6 +50,29 @@ def test_refused_and_hidden_calls_are_logged(tmp_path):
     records = [json.loads(line) for line in log.read_text().splitlines()]
     assert [r["mechanism"] for r in records] == [
         "hidden_object", "hidden_object", "hidden_tool", "allowed"]
+    assert [r["table"] for r in records] == ["staff", "not a name", None, None]
+
+
+def test_invalid_calls_keep_their_sql(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    run_server([call(1, "query", {"sql": "SELECT 1", "max_rows": 10000}), call(2, "query", {"sql": 5})],
+               extra=["--audit-log", str(log)])
+    assert [json.loads(line)["sql"] for line in log.read_text().splitlines()] == ["SELECT 1", None]
+
+
+def test_log_file_is_private(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    run_server([call(1, "list_tables", {})], extra=["--audit-log", str(log)])
+    assert log.stat().st_mode & 0o777 == 0o600
+
+
+def test_unusable_log(tmp_path):
+    msgs, err, code = run_server([call(1, "list_tables", {})], extra=["--audit-log", str(tmp_path / "no" / "log")])
+    assert (msgs, code) == ([], 2)
+    assert err == "error: cannot open the audit log: No such file or directory\n"
+    # A log that cannot be written fails closed: the client gets no data.
+    msgs, _err, _code = run_server([call(1, "query", {"sql": "SELECT 1"})], extra=["--audit-log", "/dev/full"])
+    assert msgs[0]["error"]["code"] == -32603
 
 
 def test_no_audit_log_by_default(tmp_path):
