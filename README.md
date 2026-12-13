@@ -288,7 +288,7 @@ Clients with a JSON configuration:
 - **Cost estimates can be wrong in both directions.** A cheap plan can be slow, and a useful query can be refused.
 - **Plan costs are reproducible only on the sample database.** Autovacuum is off there, and statistics are collected once at load. A live database will give different estimates, so tune the cost limits for each deployment.
 - **Memory is not bounded.** The caps apply after the driver has read the result. One cheap query can return one huge value, and neither the cost gate nor the timeout stops it. The measurement is in [RESULTS.md](RESULTS.md#memory-for-one-huge-value).
-- **A role can change itself and send `NOTIFY`.** Only the checks in the server stop this. The next start detects a changed read-only default, but not a changed password.
+- **A role can change itself and send `NOTIFY`.** Only the checks in the server stop this. Every tool call sets read-only mode and the timeouts itself, so a changed role setting does not weaken them. Other settings persist. A changed password is not detected and locks the server out.
 - **Sessions of one role share limits.** They use one connection limit, and they can see that other sessions exist. The query text is hidden, from administrators too.
 - **The startup audit is a snapshot.** It does not notice later changes, and it does not check grants to `PUBLIC` on system objects beyond the listed functions.
 - **Requests run one at a time.** A slow call delays the next one, and cancellation is ignored.

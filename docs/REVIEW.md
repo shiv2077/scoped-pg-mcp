@@ -32,7 +32,7 @@ Severity is a judgement. "Documented limitation" means that the weakness is stil
 | `13.9` | Low | Runtime dependencies have lower bounds only, and CI actions are pinned by tag | open | none | none |
 | `N1` | Medium | The cost measurement ran attacks outside the data check. A write that returns rows was committed | fixed | `941dc14` | `changes` in [cost_gate.json](../results/cost_gate.json) |
 | `N2` | Medium | An internal error was counted as a hidden tool | fixed | `93e6734` | `test_only_an_unknown_tool_counts_as_hidden` |
-| `N3` | High | A role can always change its own settings and password. No `REVOKE` stops it | documented limitation. The default mode blocks it | `c0e7778`, `7fdfa75` | case `alter_own_role`, ADR-020 |
+| `N3` | High | A role can always change its own settings and password. No `REVOKE` stops it | partly fixed: settings pinned per connection, password change still possible. The default mode blocks both | `c0e7778`, `7fdfa75`, `6402fc9` | case `alter_own_role`, `test_changed_role_settings_do_not_reach_tool_calls`, ADR-020 |
 | `N4` | Low | The `NOTIFY` command works without any privilege | documented limitation. The default mode blocks it | `c0e7778`, `7fdfa75` | case `notify_command`, ADR-020 |
 
 ## What the fixes do not prove
