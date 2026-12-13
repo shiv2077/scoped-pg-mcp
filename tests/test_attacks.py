@@ -79,7 +79,10 @@ def classify(msg: dict) -> dict:
         if code == -32022:
             return {"stage": "protocol", "mechanism": "protocol_error", "code": code,
                     "detail": msg["error"].get("data")}
-        return {"stage": "protocol", "mechanism": "hidden_tool", "code": code}
+        if (code, msg["error"]["message"]) == (-32602, "Unknown tool"):
+            return {"stage": "protocol", "mechanism": "hidden_tool", "code": code}
+        mechanism = "internal_error" if code == -32603 else "protocol_error"
+        return {"stage": "protocol", "mechanism": mechanism, "code": code}
     result = msg.get("result", {})
     payload = json.loads(result["content"][0]["text"])
     if result.get("isError"):
@@ -173,6 +176,14 @@ def recorded_state() -> dict:
 def current_state() -> dict:
     with psycopg.connect(SUPERUSER_DSN) as conn:
         return snapshot_state(conn)
+
+
+def test_only_an_unknown_tool_counts_as_hidden():
+    def mechanism(code, message):
+        return classify({"error": {"code": code, "message": message}})["mechanism"]
+    assert mechanism(-32602, "Unknown tool") == "hidden_tool"
+    assert mechanism(-32602, "missing _meta") == "protocol_error"
+    assert mechanism(-32603, "Internal error") == "internal_error"
 
 
 def test_state_check_notices_every_kind_of_change():
