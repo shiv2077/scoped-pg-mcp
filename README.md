@@ -61,7 +61,19 @@ A profile is fixed when the process starts. Its grants live in [db/roles.sql](db
 
 ### Ablation
 
-Each mode switches off more of the server. Every stop is labelled with the stage where it happened and the mechanism that caused it.
+Each mode switches off a different set of layers. The modes are not nested: `no_guard_no_cost` and `no_guard_no_driver` each keep a layer that the other drops.
+
+<!-- modes:start -->
+| Mode | SQL pre-filter | Cost gate | Single-statement rule |
+| --- | --- | --- | --- |
+| all_on | on | on | on |
+| no_guard | off | on | on |
+| no_guard_no_cost | off | off | on |
+| no_guard_no_driver | off | on | off |
+| db_only | off | off | off |
+<!-- modes:end -->
+
+The profile gate, input validation, the startup audit, the read-only default and the grants stay on in every mode. Every stop is labelled with the stage where it happened and the mechanism that caused it.
 
 <!-- ablation:start -->
 | Stopped by | all_on | no_guard | no_guard_no_cost | no_guard_no_driver | db_only |

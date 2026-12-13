@@ -20,14 +20,27 @@ from scoped_pg_mcp.tools import TOOL_DEFS
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 
-MODES = ["all_on", "no_guard", "no_guard_no_cost", "no_guard_no_driver", "db_only"]
+# The attack suite starts the server with these flags.
 MODE_FLAGS = {
-    "all_on": "sqlguard on, cost gate on, driver on",
-    "no_guard": "sqlguard off, cost gate on, driver on",
-    "no_guard_no_cost": "sqlguard off, cost gate off, driver on",
-    "no_guard_no_driver": "sqlguard off, cost gate on, driver off",
-    "db_only": "sqlguard off, cost gate off, driver off (Postgres only)",
+    "all_on": [],
+    "no_guard": ["--no-sqlguard"],
+    "no_guard_no_cost": ["--no-sqlguard", "--no-cost-gate"],
+    "no_guard_no_driver": ["--no-sqlguard", "--no-driver-single-statement"],
+    "db_only": ["--no-sqlguard", "--no-cost-gate", "--no-driver-single-statement"],
 }
+LAYERS = {"--no-sqlguard": "sqlguard", "--no-cost-gate": "cost gate",
+          "--no-driver-single-statement": "driver"}
+MODES = list(MODE_FLAGS)
+
+
+def layers(mode: str) -> list[str]:
+    """on or off for each switchable layer, in LAYERS order."""
+    return ["off" if flag in MODE_FLAGS[mode] else "on" for flag in LAYERS]
+
+
+def flags_text(mode: str) -> str:
+    text = ", ".join(f"{name} {state}" for name, state in zip(LAYERS.values(), layers(mode)))
+    return text + (" (Postgres only)" if mode == "db_only" else "")
 
 
 def load(name: str) -> dict:
@@ -79,7 +92,7 @@ def build() -> str:
                  "db_read_only, db_timeout, db_other, allowed, protocol_error, "
                  "refused_start), with SQLSTATE in parentheses where relevant. Attribution is "
                  "by code path and error message, not by SQLSTATE alone (ADR-017).\n")
-    parts.append(md_table(["Mode", "Flags"], [[m, MODE_FLAGS[m]] for m in MODES]))
+    parts.append(md_table(["Mode", "Flags"], [[m, flags_text(m)] for m in MODES]))
     parts.append("")
 
     cases = attacks["modes"]["all_on"]["cases"]
@@ -211,6 +224,11 @@ def ablation_block() -> str:
     return md_table(["Stopped by"] + MODES, rows)
 
 
+def modes_block() -> str:
+    return md_table(["Mode", "SQL pre-filter", "Cost gate", "Single-statement rule"],
+                    [[m, *layers(m)] for m in MODES])
+
+
 def table_list(tables: tuple[str, ...]) -> str:
     """Table names, with the payment partitions folded into one entry."""
     partitions = [t for t in tables if t.startswith("payment_p")]
@@ -286,7 +304,7 @@ def compact(result: dict) -> str:
 
 
 BLOCKS = {"headline": headline_block, "profiles": profiles_block, "tools": tools_block,
-          "ablation": ablation_block, "compat": compat_block,
+          "modes": modes_block, "ablation": ablation_block, "compat": compat_block,
           "audit": audit_block, "cost": cost_block, "demo": demo_block}
 
 

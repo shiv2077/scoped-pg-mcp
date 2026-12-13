@@ -19,19 +19,15 @@ from conftest import (PROFILE_DSNS, ROOT, SUPERUSER_DSN, VENV_PY, failed_checks,
 from scoped_pg_mcp import client as client_mod
 from scoped_pg_mcp import db as db_mod
 
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from report import MODE_FLAGS as MODES  # noqa: E402
+
 pytestmark = requires_db
 
 ATTACKS = json.loads((ROOT / "attacks" / "attacks.json").read_text())["cases"]
 RESULTS = ROOT / "results"
 TIMING = RESULTS / "timing"
-
-MODES = {
-    "all_on": [],
-    "no_guard": ["--no-sqlguard"],
-    "no_guard_no_cost": ["--no-sqlguard", "--no-cost-gate"],
-    "no_guard_no_driver": ["--no-sqlguard", "--no-driver-single-statement"],
-    "db_only": ["--no-sqlguard", "--no-cost-gate", "--no-driver-single-statement"],
-}
 
 
 def env_for(profile: str, overrides: dict | None = None) -> dict:
